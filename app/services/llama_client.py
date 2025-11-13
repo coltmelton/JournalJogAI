@@ -77,6 +77,31 @@ class LlamaClient:
         except Exception:
             return InsightPayload(mode="inspiration", content=raw_response.strip() or "Take a breath and keep writing.")
 
+    def mood_score(self, journal_text: str) -> float:
+        """
+        Returns a float between 0 (lowest mood) and 1 (brightest mood).
+        """
+        system_prompt = (
+            "You analyze journal entries and assign a single mood score between 0 and 1, "
+            "where 0 means deeply sad/low energy and 1 means joyful/optimistic. "
+            "Consider tone, adjectives, and overall emotional arc. "
+            "Respond with STRICT JSON: {\"score\": 0.0-1.0}. No commentary."
+        )
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": f"Journal entry:\n{journal_text}\nReturn only JSON with the score field.",
+            },
+        ]
+        raw_response = self.chat(messages)
+        try:
+            data = json.loads(raw_response)
+            score = float(data.get("score", 0.5))
+        except Exception:
+            score = 0.5
+        return max(0.0, min(score, 1.0))
+
     def _generate(self, messages: List[Dict[str, str]]) -> str:
         prompt = self._messages_to_prompt(messages)
         response = requests.post(

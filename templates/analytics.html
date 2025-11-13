@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}JournalJogAI · Hydration Analytics{% endblock %}
+{% block title %}JournalJogAI · Wellness Analytics{% endblock %}
 
 {% block head_styles %}
     .analytics-wrapper {
@@ -41,6 +41,26 @@
         font-size: 0.95rem;
     }
 
+    .analytics-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 32px;
+    }
+
+    .analytics-subheader {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .analytics-subheader h2 {
+        margin: 0;
+        font-size: 1.2rem;
+    }
+
     .chart-card {
         background: #122019;
         border-radius: 20px;
@@ -65,6 +85,19 @@
         gap: 18px;
         font-size: 0.9rem;
         color: #cde7dc;
+        justify-content: flex-end;
+    }
+
+    .mood-summary {
+        margin-top: 12px;
+        text-align: right;
+        font-size: 0.95rem;
+        color: #d6efe0;
+    }
+
+    .mood-summary span {
+        font-weight: 600;
+        color: #7ed0a4;
     }
 {% endblock %}
 
@@ -72,10 +105,47 @@
     <div class="analytics-wrapper">
         <div class="analytics-header">
             <div>
-                <h1 style="margin:0;">Hydration Analytics</h1>
-                <p style="margin:6px 0 0;color:#90a89d;">Track how consistently you're hydrating throughout the day or across the week.</p>
+                <h1 style="margin:0;">Wellness Analytics</h1>
+                <p style="margin:6px 0 0;color:#90a89d;">Review how your mood and hydration trend across the day or throughout the week.</p>
             </div>
-            <div class="analytics-controls">
+        </div>
+
+        <div class="analytics-section">
+            <div class="analytics-subheader">
+                <h2>Mood Tracker</h2>
+                <div class="analytics-controls">
+                    <label>
+                        View:
+                        <select id="mood-mode">
+                            <option value="day">Today</option>
+                            <option value="week">This Week</option>
+                        </select>
+                    </label>
+                    <label>
+                        Date:
+                        <select id="mood-date" {% if not mood_dates %}disabled{% endif %}>
+                            {% for iso_date in mood_dates %}
+                                <option value="{{ iso_date }}">{{ iso_date }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div class="chart-card">
+                {% if mood_dates %}
+                    <canvas id="mood-chart"></canvas>
+                    <div class="analytics-empty" id="mood-empty" hidden>No mood data for this range.</div>
+                    <div class="mood-summary" id="mood-summary" hidden></div>
+                {% else %}
+                    <div class="analytics-empty">Save a few journal entries to unlock mood insights.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analytics-section">
+            <div class="analytics-subheader">
+                <h2>Hydration Tracker</h2>
+                <div class="analytics-controls">
                 <label>
                     View:
                     <select id="analytics-mode">
@@ -91,9 +161,9 @@
                         {% endfor %}
                     </select>
                 </label>
+                </div>
             </div>
-        </div>
-        <div class="chart-card">
+            <div class="chart-card">
             {% if available_dates %}
                 <canvas id="water-chart"></canvas>
                 <div class="analytics-empty" id="analytics-empty" hidden>No hydration data for this range.</div>
@@ -102,12 +172,145 @@
                 <div class="analytics-empty">Log some water entries to unlock historical analytics.</div>
             {% endif %}
         </div>
+        </div>
     </div>
 {% endblock %}
 
 {% block page_scripts %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        const moodAvailableDates = {{ mood_dates|tojson }};
+        const moodModeSelect = document.getElementById("mood-mode");
+        const moodDateSelect = document.getElementById("mood-date");
+        const moodCanvas = document.getElementById("mood-chart");
+        const moodEmpty = document.getElementById("mood-empty");
+        const moodSummary = document.getElementById("mood-summary");
+        let moodChart = null;
+
+        const describeMood = (value) => {
+            if (value >= 80) return "Radiant";
+            if (value >= 60) return "Upbeat";
+            if (value >= 40) return "Balanced";
+            if (value >= 20) return "Tender";
+            return "Low";
+        };
+
+        const moodHasData = Array.isArray(moodAvailableDates) && moodAvailableDates.length > 0;
+        if (moodHasData && moodDateSelect) {
+            moodDateSelect.value = moodAvailableDates[0];
+        }
+
+        const renderMoodChart = (payload) => {
+            if (!moodCanvas) return;
+            const ctx = moodCanvas.getContext("2d");
+            const labels = payload.points.map((pt) => pt.label);
+            const values = payload.points.map((pt) =>
+                typeof pt.value === "number" ? pt.value : null
+            );
+            const hasSeries = values.some((value) => value !== null);
+            if (!hasSeries) {
+                if (moodEmpty) moodEmpty.hidden = false;
+                if (moodChart) {
+                    moodChart.destroy();
+                    moodChart = null;
+                }
+                if (moodSummary) moodSummary.hidden = true;
+                return;
+            }
+            if (moodChart) {
+                moodChart.destroy();
+            }
+            moodChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: "Mood %",
+                            data: values,
+                            borderColor: "#f6c177",
+                            backgroundColor: "rgba(246, 193, 119, 0.2)",
+                            tension: 0.35,
+                            pointRadius: 4,
+                            fill: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 100,
+                            title: {
+                                display: true,
+                                text: "Mood score (0 = lowest, 100 = brightest)",
+                            },
+                            ticks: {
+                                callback: (value) => `${value}%`,
+                            },
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: payload.mode === "week" ? "Day" : "Time",
+                            },
+                        },
+                    },
+                    plugins: { legend: { display: false } },
+                },
+            });
+        };
+
+        const updateMoodSummary = (payload) => {
+            if (!moodSummary) return;
+            const avg = Number(payload.average_percent);
+            if (!Number.isFinite(avg)) {
+                moodSummary.hidden = true;
+                return;
+            }
+            const descriptor = describeMood(avg);
+            moodSummary.hidden = false;
+            moodSummary.innerHTML = `Average mood: <span>${avg.toFixed(1)}%</span> · ${descriptor}`;
+        };
+
+        const fetchMoodAnalytics = async () => {
+            if (!moodHasData) return;
+            const mode = moodModeSelect.value;
+            const date = moodDateSelect.value;
+            try {
+                const response = await fetch(`/journal/mood/analytics?mode=${mode}&date=${date}`);
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to load mood analytics.");
+                }
+                if (!payload.points || !payload.points.length) {
+                    if (moodEmpty) moodEmpty.hidden = false;
+                    if (moodChart) {
+                        moodChart.destroy();
+                        moodChart = null;
+                    }
+                    if (moodSummary) moodSummary.hidden = true;
+                    return;
+                }
+                if (moodEmpty) moodEmpty.hidden = true;
+                renderMoodChart(payload);
+                updateMoodSummary(payload);
+            } catch (error) {
+                if (moodEmpty) {
+                    moodEmpty.textContent = error.message;
+                    moodEmpty.hidden = false;
+                }
+            }
+        };
+
+        if (moodHasData) {
+            fetchMoodAnalytics();
+            moodModeSelect.addEventListener("change", fetchMoodAnalytics);
+            moodDateSelect.addEventListener("change", fetchMoodAnalytics);
+        }
+
         const availableDates = {{ available_dates|tojson }};
         const modeSelect = document.getElementById("analytics-mode");
         const dateSelect = document.getElementById("analytics-date");

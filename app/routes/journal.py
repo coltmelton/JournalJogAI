@@ -9,7 +9,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request, url
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import JournalEntry, Task, WaterLog, UserProfile
+from ..models import JournalEntry, Task, WaterLog, UserProfile, MoodLog
 from ..services import LlamaClient
 
 journal_bp = Blueprint("journal", __name__, url_prefix="/journal")
@@ -185,6 +185,27 @@ def _parse_water_payload(payload: Dict[str, Any]) -> tuple[float, str, float, st
 
     display_text = raw_value or f"{parsed_amount:g} {unit_label}"
     return liters, unit_label, parsed_amount, display_text
+
+
+def _fallback_mood_score(text: str) -> float:
+    lowered = text.lower()
+    positive = sum(1 for word in ("grateful", "hope", "excited", "happy", "joy", "love") if word in lowered)
+    negative = sum(1 for word in ("sad", "tired", "angry", "anxious", "worried", "lonely") if word in lowered)
+    total = positive + negative
+    if total == 0:
+        return 0.5
+    return max(0.0, min(1.0, (positive / total)))
+
+
+def _estimate_mood_score(entry_text: str) -> float:
+    cleaned = (entry_text or "").strip()
+    if not cleaned:
+        return 0.5
+    client: LlamaClient = current_app.config["LLAMA_CLIENT"]
+    try:
+        return client.mood_score(cleaned)
+    except Exception:
+        return _fallback_mood_score(cleaned)
 
 
 def _hydration_goal_liters(profile: UserProfile | None, custom_goal: float | None = None) -> float:
@@ -384,6 +405,16 @@ def save_entry() -> Any:
     client: LlamaClient = current_app.config["LLAMA_CLIENT"]
     _update_profile_from_entry(entry, client)
     _update_tasks_from_entry(entry, client)
+
+    db.session.flush()
+    mood_score = _estimate_mood_score(raw_content)
+    mood_log = MoodLog(
+        user_id=current_user.id,
+        entry_id=entry.id,
+        entry_date=entry_date,
+        score=mood_score,
+    )
+    db.session.add(mood_log)
 
     db.session.commit()
     return jsonify({"message": "Saved", "redirect": url_for("journal.list_entries")})
@@ -596,5 +627,70 @@ def water_analytics() -> Any:
             "total_display": _format_liters(total_logged),
             "remaining_liters": remaining_liters,
             "remaining_display": remaining_display,
+        }
+    )
+
+
+@journal_bp.get("/mood/analytics")
+@login_required
+def mood_analytics() -> Any:
+    mode = (request.args.get("mode") or "day").lower()
+    if mode not in {"day", "week"}:
+        return jsonify({"error": "Mode must be 'day' or 'week'."}), 400
+    date_str = request.args.get("date")
+    today = datetime.utcnow().date()
+    if date_str:
+        try:
+            target_date = datetime.fromisoformat(date_str).date()
+        except ValueError:
+            return jsonify({"error": "Invalid date."}), 400
+    else:
+        target_date = today
+    if target_date > today or target_date < today - timedelta(days=30):
+        return jsonify({"error": "Date must be within the last 30 days."}), 400
+
+    points: List[Dict[str, Any]] = []
+    scores: List[float] = []
+
+    if mode == "day":
+        logs = (
+            MoodLog.query.filter_by(user_id=current_user.id, entry_date=target_date)
+            .order_by(MoodLog.recorded_at.asc())
+            .all()
+        )
+        for log in logs:
+            pct = round(log.score * 100, 2)
+            scores.append(log.score)
+            label = log.recorded_at.strftime("%I:%M %p").lstrip("0")
+            points.append({"label": label or log.recorded_at.strftime("%H:%M"), "value": pct})
+    else:
+        start_date = target_date - timedelta(days=6)
+        logs = (
+            MoodLog.query.filter(
+                MoodLog.user_id == current_user.id,
+                MoodLog.entry_date >= start_date,
+                MoodLog.entry_date <= target_date,
+            )
+            .all()
+        )
+        daily_scores: Dict[date, List[float]] = {}
+        for log in logs:
+            daily_scores.setdefault(log.entry_date, []).append(log.score)
+            scores.append(log.score)
+        for i in range(7):
+            date_key = start_date + timedelta(days=i)
+            day_scores = daily_scores.get(date_key, [])
+            avg = sum(day_scores) / len(day_scores) if day_scores else None
+            pct = round((avg or 0.0) * 100, 2) if avg is not None else None
+            label = date_key.strftime("%a %d")
+            points.append({"label": label, "value": pct})
+
+    average_percent = round((sum(scores) / len(scores)) * 100, 2) if scores else None
+
+    return jsonify(
+        {
+            "mode": mode,
+            "points": points,
+            "average_percent": average_percent,
         }
     )

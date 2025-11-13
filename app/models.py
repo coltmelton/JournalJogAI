@@ -39,6 +39,11 @@ class User(db.Model, UserMixin):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    mood_logs = db.relationship(
+        "MoodLog",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     feature_settings = db.relationship(
         "UserFeaturePreference",
         back_populates="user",
@@ -111,6 +116,11 @@ class JournalEntry(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     user = db.relationship("User", back_populates="journals")
+    mood_logs = db.relationship(
+        "MoodLog",
+        back_populates="entry",
+        cascade="all, delete-orphan",
+    )
 
 
 class Task(db.Model):
@@ -140,6 +150,20 @@ class WaterLog(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     user = db.relationship("User", back_populates="water_logs")
+
+
+class MoodLog(db.Model):
+    __tablename__ = "mood_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    entry_id = db.Column(db.Integer, db.ForeignKey("journal_entries.id"), nullable=True, index=True)
+    entry_date = db.Column(db.Date, nullable=False, index=True)
+    score = db.Column(db.Float, nullable=False)
+    recorded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    user = db.relationship("User", back_populates="mood_logs")
+    entry = db.relationship("JournalEntry", back_populates="mood_logs")
 
 
 @login_manager.user_loader

@@ -8,7 +8,7 @@ from flask_login import current_user, login_required
 
 from .config import Settings, get_settings
 from .extensions import db, login_manager
-from .models import User, WaterLog  # noqa: F401
+from .models import User, WaterLog, MoodLog  # noqa: F401
 from .routes.auth import auth_bp
 from .routes.chat import chat_bp
 from .routes.journal import journal_bp
@@ -126,10 +126,22 @@ def create_app() -> Flask:
             .all()
         )
         available_dates = [row[0].isoformat() for row in available_rows]
+        mood_rows = (
+            db.session.query(MoodLog.entry_date)
+            .filter(
+                MoodLog.user_id == current_user.id,
+                MoodLog.entry_date >= thirty_days_ago,
+            )
+            .distinct()
+            .order_by(MoodLog.entry_date.desc())
+            .all()
+        )
+        mood_dates = [row[0].isoformat() for row in mood_rows]
         return render_template(
             "analytics.html",
             active_page="analytics",
             available_dates=available_dates,
+             mood_dates=mood_dates,
             feature_prefs=feature_prefs,
         )
 
