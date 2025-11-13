@@ -1,0 +1,1912 @@
+{% extends "base.html" %}
+{% set water_enabled = feature_prefs.water_enabled if feature_prefs else True %}
+{% block title %}JournalJogAI · Journal Studio{% endblock %}
+{% block head_styles %}
+        body {
+            padding: 32px;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #0d1f17, #152920);
+            color: #f7f4ed;
+        }
+
+        .workspace {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #1b2d24;
+            border-radius: 30px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+            padding: 36px 40px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .hero-header {
+            background: linear-gradient(120deg, #1f3b2d, #2d4c3a);
+            border-radius: 22px;
+            padding: 28px 32px;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .hero-header h1 {
+            margin: 0;
+            font-size: 2rem;
+            color: #f7f4ed;
+        }
+
+        .hero-header p {
+            margin: 6px 0 0;
+            color: #b4cabf;
+            font-size: 1.05rem;
+        }
+
+        .buddy-strip {
+            background: linear-gradient(135deg, #29503e, #385744);
+            border-radius: 20px;
+            padding: 18px 28px;
+            display: flex;
+            justify-between;
+            align-items: flex-start;
+            gap: 16px;
+            color: #e8f0ea;
+        }
+
+        .buddy-left {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .buddy-avatar {
+            aspect-ratio: 1 / 1;
+            width: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: float 4s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        .buddy-avatar.spinning {
+            animation: float 4s ease-in-out infinite, spin-avatar 2.5s linear;
+        }
+
+        .buddy-core {
+            width: 90%;
+            height: 90%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #7affd1, #17342a 70%);
+            box-shadow: 0 0 16px rgba(122, 255, 209, 0.3);
+            position: relative;
+            overflow: hidden;
+            animation: rotateGlow 12s ease-in-out infinite alternate;
+        }
+
+        .buddy-face {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 35%;
+            height: 22%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        .buddy-eye {
+            width: 20%;
+            height: 45%;
+            background: #f9f9f0;
+            border-radius: 50%;
+            animation: blink 6s ease-in-out infinite;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+            position: relative;
+        }
+
+        .buddy-face[data-expression="dash"] .buddy-eye {
+            width: 45%;
+            height: 20%;
+            border-radius: 999px;
+        }
+
+        .buddy-face[data-expression="wow"] .buddy-eye {
+            width: 28%;
+            height: 65%;
+        }
+
+        .buddy-face[data-expression="heart"] .buddy-eye {
+            width: 32%;
+            height: 55%;
+            background: transparent;
+        }
+
+        .buddy-face[data-expression="heart"] .buddy-eye::before,
+        .buddy-face[data-expression="heart"] .buddy-eye::after {
+            content: "";
+            position: absolute;
+            width: 60%;
+            height: 70%;
+            background: #ff9ac0;
+            border-radius: 50% 50% 0 0;
+            top: 10%;
+        }
+
+        .buddy-face[data-expression="heart"] .buddy-eye::before {
+            left: -5%;
+            transform: rotate(-45deg);
+        }
+
+        .buddy-face[data-expression="heart"] .buddy-eye::after {
+            right: -5%;
+            transform: rotate(45deg);
+        }
+
+        .buddy-mouth {
+            position: absolute;
+            top: 62%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            background: rgba(245, 248, 246, 0.95);
+            transition: all 0.3s ease;
+        }
+
+        .buddy-mouth[data-shape="dot"] {
+            width: 18%;
+            height: 18%;
+            border-radius: 50%;
+        }
+
+        .buddy-mouth[data-shape="flat"] {
+            width: 38%;
+            height: 12%;
+            border-radius: 999px;
+        }
+
+        .buddy-mouth[data-shape="wow"] {
+            width: 20%;
+            height: 28%;
+            border-radius: 50%;
+        }
+
+        .buddy-mouth[data-shape="heart"] {
+            width: 24%;
+            height: 18%;
+            border-radius: 999px;
+            background: #ff9ac0;
+        }
+
+        .buddy-glow {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.2), transparent 70%);
+            mix-blend-mode: screen;
+            animation: shimmer 8s linear infinite;
+            z-index: 1;
+        }
+
+        .buddy-orbit {
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            border-radius: 50%;
+            border: 1.5px solid rgba(144, 255, 211, 0.15);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: orbit 10s linear infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5%); }
+        }
+
+        @keyframes blink {
+            0%, 90%, 100% { height: 35%; }
+            95% { height: 5%; }
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg) scale(1); opacity: 0.8; }
+            100% { transform: rotate(360deg) scale(1.05); opacity: 1; }
+        }
+
+        @keyframes rotateGlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+
+        @keyframes orbit {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        @keyframes spin-avatar {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .buddy-heading {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin: 0;
+        }
+
+        .buddy-content {
+            margin: 4px 0 0;
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+
+        .buddy-status {
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #cde7dc;
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #7ed0a4;
+            animation: pulse 1.6s infinite;
+        }
+
+        .journal-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr);
+            gap: 24px;
+        }
+
+        .journal-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .journal-panel {
+            background: #21362b;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 24px 0 28px 0;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+            min-height: clamp(360px, 60vh, 640px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        textarea {
+            width: min(100%, 720px);
+            max-width: 90%;
+            flex: 1;
+            border: none;
+            background: transparent;
+            line-height: 1.7;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            padding: 0 20px 28px 20px;
+            margin: 0 auto;
+            color: #ffffff;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .side-panel {
+            background: #1e2f26;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            color: #d9e5dd;
+        }
+
+        textarea::placeholder {
+            color: #9dd7be;
+            opacity: 1;
+            transition: opacity 0.35s ease;
+        }
+
+        textarea.placeholder-fade-out::placeholder {
+            opacity: 0;
+        }
+
+        textarea.placeholder-fade-in::placeholder {
+            opacity: 1;
+        }
+
+        .journal-panel .journal-meta,
+        .journal-panel .primary-btn {
+            width: min(100%, 720px);
+            align-self: center;
+        }
+
+        .journal-panel .primary-btn {
+            margin-top: auto;
+        }
+        .journal-date-hint {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #9fb6ac;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .journal-date-hint span:first-child {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .journal-date-link {
+            border: none;
+            background: none;
+            color: #7ed0a4;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1.2;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .journal-date-selection {
+            color: #e8f0ea;
+            font-size: 0.85rem;
+        }
+
+        .water-panel {
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 18px;
+            background: #122019;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .water-progress-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .water-progress-track {
+            flex: 1;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .water-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3bc88f, #7fdcc0);
+            transition: width 0.3s ease;
+        }
+
+        .water-percent-chip {
+            font-size: 0.9rem;
+            color: #b6e7d0;
+            min-width: 48px;
+            text-align: right;
+        }
+
+        .water-input-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            max-width: 100%;
+            flex-wrap: nowrap;
+            height: auto;
+        }
+
+        .water-input-group > * {
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        .water-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 12px;
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .water-icon::before {
+            content: "💧";
+            font-size: 0.85rem;
+            line-height: 1;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+        }
+
+        .water-input-group input {
+            flex: 1 1 auto;
+            height: 100%;
+            min-height: 0;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #0b1712;
+            color: #f7f4ed;
+        }
+
+        .water-input-group button {
+            flex: 0 0 auto;
+            margin: 0;
+            border: none;
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            background: #7ed0a4;
+            color: #0c1e16;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .water-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .water-actions button {
+            border: 1px solid rgba(126, 208, 164, 0.3);
+            background: rgba(126, 208, 164, 0.08);
+            color: #7ed0a4;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .water-actions button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .water-info-drawer,
+        .water-log-drawer {
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 12px;
+            background: rgba(9, 15, 12, 0.6);
+        }
+
+        .water-info-drawer p {
+            margin: 0 0 6px;
+            font-size: 0.82rem;
+            color: #cde7dc;
+        }
+
+        .water-info-note {
+            margin: 4px 0 0;
+            font-size: 0.78rem;
+            color: #7fa793;
+        }
+
+        .water-log {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 140px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            color: #a4c5b4;
+        }
+
+        .water-log li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .water-remove {
+            border: none;
+            background: transparent;
+            color: #f79ca7;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .date-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .date-modal[hidden] {
+            display: none;
+        }
+
+        .date-modal-card {
+            background: #14231c;
+            border-radius: 18px;
+            padding: 24px;
+            width: min(360px, 90%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .date-modal-card label {
+            font-size: 0.85rem;
+            color: #9fb6ac;
+        }
+
+        .date-modal-card input {
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px;
+            background: #0c1a14;
+            color: #f7f4ed;
+        }
+
+        .date-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .date-modal-actions button {
+            border: none;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .date-modal-save {
+            background: #7ed0a4;
+            color: #0c1e16;
+        }
+
+        .date-modal-cancel {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f7f4ed;
+        }
+
+        .date-modal-clear {
+            background: transparent;
+            color: #f79ca7;
+        }
+
+        .date-modal-error {
+            min-height: 1em;
+            font-size: 0.82rem;
+            color: #f79ca7;
+        }
+
+        .journal-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.95rem;
+            color: #9fb6ac;
+            padding: 0 8px;
+        }
+
+        .record-btn {
+            border: 1px solid rgba(92, 184, 137, 0.5);
+            background: rgba(92, 184, 137, 0.12);
+            color: #7ed0a4;
+            border-radius: 999px;
+            padding: 8px 18px;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .record-btn:hover {
+            background: rgba(92, 184, 137, 0.2);
+        }
+
+        .record-btn.recording {
+            background: #7ed0a4;
+            color: #0d1f17;
+            border-color: #7ed0a4;
+            box-shadow: 0 0 0 6px rgba(126, 208, 164, 0.25);
+        }
+
+        .record-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .primary-btn {
+            border: none;
+            border-radius: 16px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: linear-gradient(120deg, #7ed0a4, #58b081);
+            color: #0c1e16;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .primary-btn:not(:disabled):hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 30px rgba(94, 210, 162, 0.35);
+        }
+
+        .task-panel {
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 18px;
+            background: #16261f;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-header h4 {
+            margin: 0;
+            font-size: 1rem;
+            color: #e4f3ea;
+        }
+
+        .task-add-btn {
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #f7f4ed;
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .task-entry {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: stretch;
+            background: rgba(10, 20, 16, 0.95);
+            border-radius: 14px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            margin-top: -4px;
+        }
+
+        .task-entry[hidden] {
+            display: none !important;
+        }
+
+        .task-entry input {
+            flex: 1;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 12px;
+            background: #0f1c17;
+            color: #f7f4ed;
+        }
+
+        .task-save-btn {
+            border: none;
+            border-radius: 12px;
+            background: #7ed0a4;
+            color: #0d1f17;
+            font-weight: 600;
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+
+        #task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        #task-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #task-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+        }
+
+        .task-item {
+            background: #1f3228;
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .task-body {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-desc {
+            margin: 0;
+            font-weight: 600;
+            color: #f7f4ed;
+        }
+
+        .task-summary {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #a7c1b3;
+        }
+
+        #task-empty {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #7fa18f;
+            font-style: italic;
+        }
+
+        .task-check {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #7ed0a4;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0.4;
+            }
+        }
+{% endblock %}
+
+{% block content %}
+    <div class="workspace">
+        <div class="hero-header">
+            <h1>JournalJogAI</h1>
+            <p>Your private page for messy ideas and gentle prompts.</p>
+        </div>
+
+        <section class="journal-layout">
+            <div class="journal-column">
+                <div class="buddy-strip">
+                    <div class="buddy-left">
+                        <div class="buddy-avatar" aria-hidden="true" id="buddy-avatar">
+                            <div class="buddy-core">
+                                <div class="buddy-face" id="buddy-face" data-expression="dot">
+                                    <div class="buddy-eye left"></div>
+                                    <div class="buddy-eye right"></div>
+                                </div>
+                                <div class="buddy-mouth" id="buddy-mouth" data-shape="flat"></div>
+                                <div class="buddy-glow"></div>
+                            </div>
+                            <div class="buddy-orbit"></div>
+                        </div>
+                        <div>
+                            <p class="buddy-heading" id="insight-mode">Journal Buddy &middot; Ready</p>
+                            <p class="buddy-content" id="insight-content">
+                                Drop a sentence and your buddy will whisper a single nudge up here.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="buddy-status">
+                        <div class="pulse"></div>
+                        <span id="insight-status">Waiting for your thoughts...</span>
+                    </div>
+                </div>
+
+            <div class="journal-panel">
+                <textarea
+                    id="journal-entry"
+                    placeholder="Dear journal..."
+                ></textarea>
+                <div class="journal-meta">
+                    <span id="word-count">0 words</span>
+                    <span id="last-updated">No entries yet.</span>
+                </div>
+                <button type="button" class="primary-btn" id="save-entry-btn">Save Entry</button>
+            </div>
+            <div class="journal-date-hint">
+                <span>Journal entry not for today?</span>
+                <button type="button" class="journal-date-link" id="custom-date-open">Set/append correct date for entry</button>
+                <span class="journal-date-selection" id="custom-date-label" hidden></span>
+            </div>
+            </div>
+
+            <aside class="side-panel">
+                <div>
+                    <h3>Tools and Trackers</h3>
+                    <p style="margin:4px 0 12px;color:#8fb29f;font-size:0.95rem;">
+                        Capture voice notes, surface action items, and keep momentum.
+                    </p>
+                </div>
+                <button type="button" class="record-btn" id="record-btn">
+                    Enable Mic
+                </button>
+
+                <div class="task-panel">
+                    <div class="task-header">
+                        <h4>To-Do</h4>
+                        <button type="button" class="task-add-btn" id="task-add-btn">＋ Add</button>
+                    </div>
+                    <div class="task-entry" id="task-entry" hidden>
+                        <input
+                            type="text"
+                            id="task-input"
+                            name="task"
+                            placeholder="Describe the task"
+                            autocomplete="off"
+                        />
+                        <button type="button" class="task-save-btn" id="task-save-btn">Save</button>
+                    </div>
+                    <p id="task-empty" data-default="No tasks yet. Journal Buddy adds only legit action items.">
+                        No tasks yet. Journal Buddy adds only legit action items.
+                    </p>
+                    <ul id="task-list"></ul>
+                </div>
+
+                {% if water_enabled %}
+                <div class="water-panel" id="water-panel">
+                    <div class="water-progress-row">
+                        <div class="water-progress-track">
+                            <div class="water-progress-fill" id="water-progress-fill"></div>
+                        </div>
+                        <span class="water-percent-chip" id="water-percent-label">0%</span>
+                    </div>
+                    <div class="water-input-group">
+                        <div class="water-icon" aria-hidden="true"></div>
+                        <input
+                            type="text"
+                            id="water-input"
+                            placeholder="Add amount"
+                            autocomplete="off"
+                            inputmode="decimal"
+                        />
+                        <button type="button" id="water-add-btn">Add</button>
+                    </div>
+                    <div class="water-actions">
+                        <button type="button" id="water-info-toggle">Info</button>
+                        <button type="button" id="water-log-toggle">Show Log</button>
+                    </div>
+                    <div class="water-info-drawer" id="water-info-drawer" hidden>
+                        <p><strong>Goal:</strong> <span id="water-info-goal">&mdash;</span></p>
+                        <p><strong>Logged:</strong> <span id="water-info-logged">&mdash;</span></p>
+                        <p class="water-info-note" id="water-info-note"></p>
+                    </div>
+                    <div class="water-log-drawer" id="water-log-drawer" hidden>
+                        <p class="water-info-note" id="water-log-empty">No entries yet.</p>
+                        <ul class="water-log" id="water-log-list"></ul>
+                    </div>
+                </div>
+                {% endif %}
+            </aside>
+        </section>
+        <div class="date-modal" id="custom-date-modal" hidden>
+            <div class="date-modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-date-title">
+                <h3 id="custom-date-title" style="margin:0;">Append entry to a different day</h3>
+                <p style="margin:4px 0 12px;color:#8fb29f;font-size:0.9rem;">
+                    Entries can be backfilled for any past day (no future journaling).
+                </p>
+                <label for="custom-date-input">Choose a date</label>
+                <input type="date" id="custom-date-input" />
+                <p class="date-modal-error" id="custom-date-error"></p>
+                <div class="date-modal-actions">
+                    <button type="button" class="date-modal-clear" id="custom-date-clear">Clear selection</button>
+                    <button type="button" class="date-modal-cancel" id="custom-date-cancel">Cancel</button>
+                    <button type="button" class="date-modal-save" id="custom-date-save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script>
+        const journalInput = document.getElementById("journal-entry");
+        const wordCountLabel = document.getElementById("word-count");
+        const lastUpdatedLabel = document.getElementById("last-updated");
+        const statusLabel = document.getElementById("insight-status");
+
+        const insightModeEl = document.getElementById("insight-mode");
+        const insightContentEl = document.getElementById("insight-content");
+        const recordBtn = document.getElementById("record-btn");
+        const recordBtnDefaultText = "Enable Mic";
+        const buddyAvatar = document.getElementById("buddy-avatar");
+        const buddyFace = document.getElementById("buddy-face");
+        const buddyMouth = document.getElementById("buddy-mouth");
+        const saveEntryBtn = document.getElementById("save-entry-btn");
+        const taskListEl = document.getElementById("task-list");
+        const taskInput = document.getElementById("task-input");
+        const taskHint = document.getElementById("task-empty");
+        const taskAddBtn = document.getElementById("task-add-btn");
+        const taskEntry = document.getElementById("task-entry");
+        const taskSaveBtn = document.getElementById("task-save-btn");
+        const customDateOpen = document.getElementById("custom-date-open");
+        const customDateModal = document.getElementById("custom-date-modal");
+        const customDateInput = document.getElementById("custom-date-input");
+        const customDateSave = document.getElementById("custom-date-save");
+        const customDateCancel = document.getElementById("custom-date-cancel");
+        const customDateClear = document.getElementById("custom-date-clear");
+        const customDateError = document.getElementById("custom-date-error");
+        const customDateLabel = document.getElementById("custom-date-label");
+        const waterPanel = document.getElementById("water-panel");
+        const waterInput = document.getElementById("water-input");
+        const waterAddBtn = document.getElementById("water-add-btn");
+        const waterPercentLabel = document.getElementById("water-percent-label");
+        const waterProgressFill = document.getElementById("water-progress-fill");
+        const waterInfoToggle = document.getElementById("water-info-toggle");
+        const waterLogToggle = document.getElementById("water-log-toggle");
+        const waterInfoDrawer = document.getElementById("water-info-drawer");
+        const waterLogDrawer = document.getElementById("water-log-drawer");
+        const waterInfoGoal = document.getElementById("water-info-goal");
+        const waterInfoLogged = document.getElementById("water-info-logged");
+        const waterInfoNote = document.getElementById("water-info-note");
+        const waterLogEmpty = document.getElementById("water-log-empty");
+        const waterLogList = document.getElementById("water-log-list");
+        const defaultTaskHint = taskHint ? taskHint.dataset.default || taskHint.textContent : "";
+
+        const brainstormPrompts = [
+            "What moment from today keeps replaying in your head? Describe it in detail.",
+            "If you could freeze one feeling from this week, which would you bottle up and why?",
+            "What did your younger self need to hear today?",
+            "Which small decision shaped the rest of your day, and how did it ripple?",
+            "Write about a conversation you wish had gone differently.",
+            "What surprised you recently, even if it felt ordinary at the time?",
+            "Where did you feel most like yourself this week? Paint that scene."
+        ];
+
+        const buddyExpressions = [
+            { eyes: "dot", mouth: "flat" },
+            { eyes: "dash", mouth: "flat" },
+            { eyes: "dot", mouth: "wow" },
+            { eyes: "wow", mouth: "dot" },
+            { eyes: "heart", mouth: "heart", spin: true },
+        ];
+
+        const MIN_CHARS = 80;
+        const DEBOUNCE_MS = 900;
+        const IDLE_ROTATE_MS = 15000;
+        const PROMPT_ROTATE_MS = 6000;
+
+        let promptInterval = null;
+        let currentPromptIndex = Math.floor(Math.random() * brainstormPrompts.length);
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let mediaUnavailable = false;
+        let lastSentenceCount = 0;
+        let lastInsightTime = 0;
+        let controller = null;
+        let lastInteraction = Date.now();
+        let selectedCustomDate = null;
+        let waterInfoOpen = false;
+        let waterLogOpen = false;
+        let waterState = null;
+        let buddyMoodTimer = null;
+        let buddyCelebrateTimer = null;
+
+        const hasMediaSupport = () =>
+            typeof navigator !== "undefined" &&
+            navigator.mediaDevices &&
+            typeof navigator.mediaDevices.getUserMedia === "function" &&
+            typeof window.MediaRecorder !== "undefined";
+
+        const STORAGE_KEY = "journaljogai_entry";
+        const PLACEHOLDER_PREFIX = "Dear journal...\n\n";
+
+        const setBrainstormPrompt = () => {
+            if (!journalInput) return;
+            currentPromptIndex = (currentPromptIndex + 1) % brainstormPrompts.length;
+            const prompt = brainstormPrompts[currentPromptIndex];
+            journalInput.placeholder = `${PLACEHOLDER_PREFIX}${prompt}`;
+        };
+
+        const animatePlaceholderSwap = () => {
+            if (!journalInput || journalInput.value.trim()) return;
+            journalInput.classList.add("placeholder-fade-out");
+            setTimeout(() => {
+                setBrainstormPrompt();
+                journalInput.classList.remove("placeholder-fade-out");
+                journalInput.classList.add("placeholder-fade-in");
+                setTimeout(() => journalInput.classList.remove("placeholder-fade-in"), 350);
+            }, 250);
+        };
+
+        const cyclePrompts = () => {
+            if (!journalInput) return;
+            if (promptInterval) clearInterval(promptInterval);
+            promptInterval = setInterval(animatePlaceholderSwap, PROMPT_ROTATE_MS);
+        };
+
+        const autoResize = () => {
+            if (!journalInput) return;
+            journalInput.style.height = "auto";
+            journalInput.style.height = `${Math.max(journalInput.scrollHeight, 460)}px`;
+        };
+
+        const countWords = (text) =>
+            text
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean).length;
+
+        const countSentences = (text) => {
+            const matches = text.match(/[^.!?]+[.!?]/g);
+            return matches ? matches.length : 0;
+        };
+
+        const setStatus = (message) => {
+            if (!statusLabel) return;
+            statusLabel.textContent = message;
+        };
+
+        const applyBuddyExpression = (expression) => {
+            if (!buddyFace || !buddyMouth) return;
+            buddyFace.dataset.expression = expression.eyes;
+            buddyMouth.dataset.shape = expression.mouth;
+            if (expression.spin) {
+                triggerBuddySpin();
+            }
+        };
+
+        const triggerBuddySpin = () => {
+            if (!buddyAvatar) return;
+            if (buddyAvatar.classList.contains("spinning")) return;
+            buddyAvatar.classList.add("spinning");
+            setTimeout(() => buddyAvatar.classList.remove("spinning"), 2600);
+        };
+
+        const celebrateBuddy = () => {
+            if (!buddyFace || !buddyMouth) return;
+            applyBuddyExpression({ eyes: "heart", mouth: "heart", spin: true });
+            clearTimeout(buddyCelebrateTimer);
+            buddyCelebrateTimer = setTimeout(() => {
+                // let the regular mood loop restore variation
+            }, 2000);
+        };
+
+        const startBuddyMoods = () => {
+            if (!buddyFace || !buddyMouth) return;
+            const loop = () => {
+                const delay = 4500 + Math.random() * 3500;
+                buddyMoodTimer = setTimeout(() => {
+                    const choice =
+                        buddyExpressions[Math.floor(Math.random() * buddyExpressions.length)];
+                    applyBuddyExpression(choice);
+                    if (!choice.spin && Math.random() < 0.2) {
+                        triggerBuddySpin();
+                    }
+                    loop();
+                }, delay);
+            };
+            loop();
+        };
+
+        const setLoading = (state) => {
+            if (state) {
+                setStatus("Reading your thoughts...");
+            } else {
+                setStatus("Live inspiration updated.");
+            }
+        };
+
+        const updateInsightCard = ({ mode, content }) => {
+            const label = mode ? mode : "inspiration";
+            if (insightModeEl) {
+                insightModeEl.textContent = `Journal Buddy · ${label.toUpperCase()}`;
+            }
+            if (insightContentEl) {
+                insightContentEl.textContent = content || "Keep writing...";
+            }
+            if (lastUpdatedLabel) {
+                lastUpdatedLabel.textContent = `Last refreshed ${new Date().toLocaleTimeString()}`;
+            }
+            celebrateBuddy();
+        };
+
+        const saveLocalDraft = () => {
+            if (!window.localStorage) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, journalInput.value);
+            } catch (err) {
+                console.warn("Unable to save journal locally", err);
+            }
+        };
+
+        const loadLocalDraft = () => {
+            if (!window.localStorage) return;
+            try {
+                const cached = localStorage.getItem(STORAGE_KEY);
+                if (cached) {
+                    journalInput.value = cached;
+                }
+            } catch (err) {
+                console.warn("Unable to load cached journal", err);
+            }
+        };
+
+        const formatDateLabel = (isoDate) => {
+            if (!isoDate) return "";
+            try {
+                const date = new Date(`${isoDate}T00:00:00`);
+                return date.toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                });
+            } catch {
+                return isoDate;
+            }
+        };
+
+        const updateCustomDateLabel = () => {
+            if (!customDateLabel) return;
+            if (selectedCustomDate) {
+                customDateLabel.hidden = false;
+                customDateLabel.textContent = `Queued for ${formatDateLabel(selectedCustomDate)}`;
+            } else {
+                customDateLabel.hidden = true;
+                customDateLabel.textContent = "";
+            }
+        };
+
+        const openCustomDateModal = () => {
+            if (!customDateModal || !customDateInput) return;
+            customDateModal.hidden = false;
+            const todayIso = new Date().toISOString().split("T")[0];
+            customDateInput.max = todayIso;
+            customDateInput.value = selectedCustomDate || "";
+            if (customDateError) {
+                customDateError.textContent = "";
+            }
+            setTimeout(() => customDateInput.focus(), 0);
+        };
+
+        const closeCustomDateModal = () => {
+            if (!customDateModal) return;
+            customDateModal.hidden = true;
+            if (customDateError) {
+                customDateError.textContent = "";
+            }
+        };
+
+        const confirmCustomDate = () => {
+            if (!customDateInput) return;
+            const value = customDateInput.value;
+            if (!value) {
+                if (customDateError) {
+                    customDateError.textContent = "Pick a date or clear the selection.";
+                }
+                return;
+            }
+            const todayIso = new Date().toISOString().split("T")[0];
+            if (value > todayIso) {
+                if (customDateError) {
+                    customDateError.textContent = "Future dates aren't allowed.";
+                }
+                return;
+            }
+            selectedCustomDate = value;
+            updateCustomDateLabel();
+            closeCustomDateModal();
+        };
+
+        const clearCustomDate = () => {
+            selectedCustomDate = null;
+            updateCustomDateLabel();
+            closeCustomDateModal();
+        };
+
+        const formatWaterTime = (value) => {
+            if (!value) return "";
+            try {
+                return new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            } catch {
+                return "";
+            }
+        };
+
+        const renderWaterEntries = (entries = []) => {
+            if (!waterLogList || !waterLogEmpty) return;
+            waterLogList.innerHTML = "";
+            if (!entries.length) {
+                waterLogEmpty.hidden = false;
+                return;
+            }
+            waterLogEmpty.hidden = true;
+            entries.forEach((entry) => {
+                const li = document.createElement("li");
+                const label = document.createElement("span");
+                const timeLabel = formatWaterTime(entry.recorded_at);
+                label.textContent = timeLabel ? `${entry.display} - ${timeLabel}` : entry.display;
+                li.appendChild(label);
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "water-remove";
+                button.textContent = "x";
+                button.setAttribute("aria-label", "Remove entry");
+                button.addEventListener("click", () => deleteWaterEntry(entry.id, button));
+                li.appendChild(button);
+                waterLogList.appendChild(li);
+            });
+        };
+
+        const renderWater = (payload = {}) => {
+            waterState = payload;
+            if (waterPercentLabel) {
+                const safePercent = Math.round(payload.percent || 0);
+                waterPercentLabel.textContent = `${safePercent}%`;
+            }
+            if (waterProgressFill) {
+                const progressWidth = Math.max(
+                    0,
+                    Math.min(payload.progress_percent ?? payload.percent ?? 0, 150)
+                );
+                waterProgressFill.style.width = `${progressWidth}%`;
+            }
+            if (waterInfoGoal) {
+                waterInfoGoal.textContent = payload.goal_display || "--";
+            }
+            if (waterInfoLogged) {
+                waterInfoLogged.textContent = payload.total_display || "--";
+            }
+            if (waterInfoNote) {
+                waterInfoNote.textContent =
+                    payload.goal_hint || "Goal auto-adjusts from your profile.";
+            }
+            renderWaterEntries(payload.entries || []);
+        };
+
+        const fetchWater = async () => {
+            if (!waterPanel) return;
+            try {
+                const response = await fetch("/journal/water");
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to load water data.");
+                }
+                renderWater(payload);
+            } catch (error) {
+                setStatus(`Hydration sync failed: ${error.message}`);
+            }
+        };
+
+        const submitWaterEntry = async () => {
+            if (!waterInput || !waterAddBtn) return;
+            const rawValue = (waterInput.value || "").trim();
+            if (!rawValue) {
+                setStatus("Add an amount first.");
+                waterInput.focus();
+                return;
+            }
+            const originalLabel = waterAddBtn.textContent;
+            waterAddBtn.disabled = true;
+            waterAddBtn.textContent = "Adding...";
+            try {
+                const response = await fetch("/journal/water", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ raw_value: rawValue }),
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to add water.");
+                }
+                waterInput.value = "";
+                renderWater(payload);
+                setStatus("Water entry logged.");
+            } catch (error) {
+                setStatus(error.message);
+            } finally {
+                waterAddBtn.disabled = false;
+                waterAddBtn.textContent = originalLabel || "Add";
+            }
+        };
+
+        const deleteWaterEntry = async (logId, button) => {
+            if (!logId) return;
+            const originalLabel = button ? button.textContent : "";
+            if (button) {
+                button.disabled = true;
+                button.textContent = "...";
+            }
+            try {
+                const response = await fetch(`/journal/water/${logId}`, {
+                    method: "DELETE",
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to remove entry.");
+                }
+                renderWater(payload);
+                setStatus("Water entry removed.");
+            } catch (error) {
+                setStatus(error.message);
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = originalLabel || "x";
+                }
+            }
+        };
+
+        const toggleWaterInfo = () => {
+            if (!waterInfoDrawer || !waterInfoToggle) return;
+            waterInfoOpen = !waterInfoOpen;
+            waterInfoDrawer.hidden = !waterInfoOpen;
+            waterInfoToggle.textContent = waterInfoOpen ? "Hide Info" : "Info";
+            if (waterInfoOpen && !waterState) {
+                fetchWater();
+            }
+        };
+
+        const toggleWaterLog = () => {
+            if (!waterLogDrawer || !waterLogToggle) return;
+            waterLogOpen = !waterLogOpen;
+            waterLogDrawer.hidden = !waterLogOpen;
+            waterLogToggle.textContent = waterLogOpen ? "Hide Log" : "Show Log";
+            if (waterLogOpen) {
+                fetchWater();
+            }
+        };
+
+        const uploadAudio = async (blob) => {
+            const formData = new FormData();
+            formData.append("audio", blob, "journal-entry.webm");
+
+            try {
+                const response = await fetch("/api/transcribe", {
+                    method: "POST",
+                    body: formData,
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to transcribe audio.");
+                }
+                const transcript = (payload.transcript || "").trim();
+                if (transcript) {
+                    const needsNewline =
+                        journalInput.value.trim().length > 0 &&
+                        !journalInput.value.endsWith("\n");
+                    journalInput.value += `${needsNewline ? "\n" : ""}${transcript}\n`;
+                    journalInput.dispatchEvent(new Event("input"));
+                    setStatus("Voice entry added to your journal.");
+                } else {
+                    setStatus("No speech detected.");
+                }
+            } catch (error) {
+                setStatus(`Voice error: ${error.message}`);
+            } finally {
+                recordBtn.textContent = recordBtnDefaultText;
+                recordBtn.classList.remove("recording");
+            }
+        };
+
+        const startRecording = async () => {
+            if (mediaUnavailable) return;
+            if (!hasMediaSupport()) {
+                setStatus("Voice capture requires Edge/Chrome on HTTPS or localhost.");
+                recordBtn.disabled = true;
+                recordBtn.textContent = "Voice unavailable";
+                mediaUnavailable = true;
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach((track) => track.stop());
+                    const blob = new Blob(audioChunks, { type: "audio/webm" });
+                    audioChunks = [];
+                    uploadAudio(blob);
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                recordBtn.classList.add("recording");
+                recordBtn.textContent = "Stop Recording";
+                setStatus("Listening...");
+            } catch (error) {
+                if (error.name === "NotAllowedError") {
+                    setStatus("Microphone permission denied. Enable permissions to use voice.");
+                } else if (error.name === "NotFoundError" || error.name === "NotReadableError") {
+                    setStatus("No microphone detected or already in use.");
+                } else {
+                    setStatus(`Mic error: ${error.message}`);
+                }
+            }
+        };
+
+        const stopRecording = () => {
+            if (mediaRecorder && isRecording) {
+                isRecording = false;
+                mediaRecorder.stop();
+                recordBtn.classList.add("recording");
+                recordBtn.textContent = "Processing...";
+            }
+        };
+
+        const fetchInsights = async (force = false) => {
+            const text = journalInput.value.trim();
+            const chars = text.length;
+            const sentenceCount = countSentences(text);
+
+            if (chars < MIN_CHARS || sentenceCount === 0) {
+                setStatus("Keep writing - Journal Buddy reacts every sentence.");
+                return;
+            }
+
+            const now = Date.now();
+            if (
+                !force &&
+                sentenceCount === lastSentenceCount &&
+                now - lastInsightTime < 6000
+            ) {
+                return;
+            }
+
+            lastSentenceCount = sentenceCount;
+
+            if (controller) {
+                controller.abort();
+            }
+            controller = new AbortController();
+
+            setLoading(true);
+            try {
+                const response = await fetch("/api/insights", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ journal: text }),
+                    signal: controller.signal,
+                });
+
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to refresh inspiration.");
+                }
+
+                updateInsightCard(payload);
+                lastInsightTime = now;
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    setStatus(`Paused: ${error.message}`);
+                }
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const scheduleInsights = () => {
+            if (debounceHandle) {
+                clearTimeout(debounceHandle);
+            }
+            debounceHandle = setTimeout(() => fetchInsights(false), DEBOUNCE_MS);
+        };
+
+        const initializeVoiceSupport = () => {
+            if (!hasMediaSupport()) {
+                setStatus("Voice capture requires Edge/Chrome on HTTPS or localhost.");
+                recordBtn.disabled = true;
+                recordBtn.textContent = "Voice unavailable";
+                mediaUnavailable = true;
+                return;
+            }
+            recordBtn.addEventListener("click", async () => {
+                if (recordBtn.disabled) return;
+                if (isRecording) {
+                    stopRecording();
+                } else {
+                    await startRecording();
+                }
+            });
+        };
+
+        const showTaskHint = (message) => {
+            if (!taskHint) return;
+            taskHint.textContent = message || defaultTaskHint;
+            taskHint.hidden = false;
+        };
+
+        const hideTaskHint = () => {
+            if (taskHint) {
+                taskHint.hidden = true;
+            }
+        };
+
+        const toggleTaskEntry = (forceVisible = null) => {
+            if (!taskEntry) return;
+            const shouldShow = forceVisible === null ? taskEntry.hidden : !!forceVisible;
+            taskEntry.hidden = !shouldShow;
+            if (taskAddBtn) {
+                taskAddBtn.textContent = shouldShow ? "Close" : "＋ Add";
+            }
+            if (shouldShow && taskInput) {
+                taskInput.focus();
+                taskInput.select();
+            }
+            if (!shouldShow && taskInput) {
+                taskInput.value = "";
+            }
+        };
+
+        const completeTask = async (taskId, element, button) => {
+            if (!taskId) return;
+            const originalLabel = button.textContent;
+            button.disabled = true;
+            button.textContent = "...";
+            try {
+                const response = await fetch(`/journal/tasks/${taskId}/complete`, {
+                    method: "POST",
+                });
+                let payload = {};
+                try {
+                    payload = await response.json();
+                } catch (_) {
+                    payload = {};
+                }
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to complete task.");
+                }
+                element.remove();
+                if (!taskListEl || taskListEl.childElementCount === 0) {
+                    showTaskHint(defaultTaskHint);
+                }
+            } catch (error) {
+                showTaskHint(`Couldn't complete: ${error.message}`);
+                button.disabled = false;
+                button.textContent = originalLabel;
+            }
+        };
+
+        const buildTaskElement = (task) => {
+            const li = document.createElement("li");
+            li.className = "task-item";
+            li.dataset.taskId = task.id;
+
+            const body = document.createElement("div");
+            body.className = "task-body";
+
+            const safe = (value) => (typeof value === "string" ? value.trim() : "");
+            const summaryText = safe(task.summary);
+            const descriptionText = safe(task.description);
+            const dueText = safe(task.due);
+
+            const title = document.createElement("p");
+            title.className = "task-desc";
+            title.textContent = summaryText || descriptionText || "Untitled task";
+            body.appendChild(title);
+
+            if (descriptionText && summaryText && descriptionText !== summaryText) {
+                const detail = document.createElement("p");
+                detail.className = "task-summary";
+                detail.textContent = descriptionText;
+                body.appendChild(detail);
+            }
+
+            if (dueText) {
+                const due = document.createElement("p");
+                due.className = "task-summary";
+                due.textContent = `Due ${dueText}`;
+                body.appendChild(due);
+            }
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "task-check";
+            button.setAttribute("aria-label", "Mark task complete");
+            button.textContent = "✓";
+            button.addEventListener("click", () => completeTask(task.id, li, button));
+
+            li.appendChild(button);
+            li.appendChild(body);
+            return li;
+        };
+
+        const renderTasks = (tasks = []) => {
+            if (!taskListEl) return;
+            taskListEl.innerHTML = "";
+            if (!tasks.length) {
+                showTaskHint(defaultTaskHint);
+                return;
+            }
+            hideTaskHint();
+            tasks.forEach((task) => {
+                taskListEl.appendChild(buildTaskElement(task));
+            });
+        };
+
+        let taskSyncing = false;
+        const fetchTasks = async (silent = false) => {
+            if (!taskListEl || taskSyncing) return;
+            taskSyncing = true;
+            if (!silent) {
+                showTaskHint("Syncing tasks...");
+                taskListEl.innerHTML = "";
+            }
+            try {
+                const response = await fetch("/journal/tasks");
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to load tasks.");
+                }
+                renderTasks(Array.isArray(payload) ? payload : []);
+            } catch (error) {
+                showTaskHint(`Task sync failed: ${error.message}`);
+            } finally {
+                taskSyncing = false;
+            }
+        };
+
+        const handleTaskSave = async () => {
+            if (!taskInput) return;
+            const description = taskInput.value.trim();
+            if (!description) {
+                showTaskHint("Describe the task before saving it.");
+                taskInput.focus();
+                return;
+            }
+            const originalLabel = taskSaveBtn ? taskSaveBtn.textContent : "";
+            if (taskSaveBtn) {
+                taskSaveBtn.disabled = true;
+                taskSaveBtn.textContent = "Saving...";
+            }
+            try {
+                const response = await fetch("/journal/tasks", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ description }),
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to add task.");
+                }
+                await fetchTasks(true);
+                toggleTaskEntry(false);
+            } catch (error) {
+                showTaskHint(`Task add failed: ${error.message}`);
+            } finally {
+                if (taskSaveBtn) {
+                    taskSaveBtn.disabled = false;
+                    taskSaveBtn.textContent = originalLabel || "Save";
+                }
+            }
+        };
+
+        const saveEntry = async () => {
+            const text = journalInput.value.trim();
+            if (!text) {
+                setStatus("Write something before saving.");
+                return;
+            }
+            lastInteraction = Date.now();
+
+            saveEntryBtn.disabled = true;
+            saveEntryBtn.textContent = "Saving...";
+            try {
+                const response = await fetch("/journal/save", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        content: text,
+                        timestamp: new Date().toISOString(),
+                        target_date: selectedCustomDate,
+                    }),
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to save entry.");
+                }
+                journalInput.value = "";
+                if (window.localStorage) {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+                journalInput.dispatchEvent(new Event("input"));
+                await fetchTasks(true);
+                const savedLabel = selectedCustomDate
+                    ? formatDateLabel(selectedCustomDate)
+                    : "today";
+                setStatus(`Entry saved for ${savedLabel}.`);
+                if (payload.redirect) {
+                    // optional: don't auto redirect
+                }
+            } catch (error) {
+                setStatus(`Save failed: ${error.message}`);
+            } finally {
+                saveEntryBtn.disabled = false;
+                saveEntryBtn.textContent = "Save Entry";
+            }
+        };
+
+        if (journalInput) {
+            journalInput.addEventListener("focus", () => {
+                lastInteraction = Date.now();
+                if (!journalInput.value.trim()) {
+                    setBrainstormPrompt();
+                    cyclePrompts();
+                }
+            });
+
+            journalInput.addEventListener("input", () => {
+                lastInteraction = Date.now();
+                autoResize();
+                const text = journalInput.value;
+                saveLocalDraft();
+                const words = countWords(text);
+                const sentences = countSentences(text);
+                if (wordCountLabel) {
+                    wordCountLabel.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+                }
+
+                if (sentences > 0 && text.length >= MIN_CHARS) {
+                    scheduleInsights();
+                } else {
+                    setStatus("Keep writing - Journal Buddy reacts every sentence.");
+                }
+            });
+        }
+
+        let debounceHandle = null;
+        loadLocalDraft();
+        setBrainstormPrompt();
+        cyclePrompts();
+        initializeVoiceSupport();
+        if (buddyFace && buddyMouth) {
+            applyBuddyExpression(buddyExpressions[0]);
+            startBuddyMoods();
+        }
+        autoResize();
+        if (journalInput) {
+            journalInput.dispatchEvent(new Event("input"));
+        }
+        updateCustomDateLabel();
+        if (saveEntryBtn) {
+            saveEntryBtn.addEventListener("click", saveEntry);
+        }
+        if (taskAddBtn) {
+            taskAddBtn.addEventListener("click", () => toggleTaskEntry());
+        }
+        if (taskSaveBtn) {
+            taskSaveBtn.addEventListener("click", handleTaskSave);
+        }
+        if (taskInput) {
+            taskInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleTaskSave();
+                }
+            });
+        }
+        if (customDateOpen) {
+            customDateOpen.addEventListener("click", openCustomDateModal);
+        }
+        if (customDateCancel) {
+            customDateCancel.addEventListener("click", closeCustomDateModal);
+        }
+        if (customDateClear) {
+            customDateClear.addEventListener("click", clearCustomDate);
+        }
+        if (customDateSave) {
+            customDateSave.addEventListener("click", confirmCustomDate);
+        }
+        if (customDateInput) {
+            customDateInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    confirmCustomDate();
+                }
+            });
+        }
+        if (customDateModal) {
+            customDateModal.addEventListener("click", (event) => {
+                if (event.target === customDateModal) {
+                    closeCustomDateModal();
+                }
+            });
+        }
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && customDateModal && !customDateModal.hidden) {
+                closeCustomDateModal();
+            }
+        });
+        if (waterPanel) {
+            fetchWater();
+            if (waterAddBtn) {
+                waterAddBtn.addEventListener("click", submitWaterEntry);
+            }
+            if (waterInput) {
+                waterInput.addEventListener("keydown", (event) => {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        submitWaterEntry();
+                    }
+                });
+            }
+            if (waterInfoToggle) {
+                waterInfoToggle.addEventListener("click", toggleWaterInfo);
+            }
+            if (waterLogToggle) {
+                waterLogToggle.addEventListener("click", toggleWaterLog);
+            }
+        }
+        fetchTasks();
+
+        setInterval(() => {
+            if (Date.now() - lastInteraction >= IDLE_ROTATE_MS) {
+                fetchInsights(true);
+                lastInteraction = Date.now();
+            }
+        }, 3000);
+    </script>
+{% endblock %}

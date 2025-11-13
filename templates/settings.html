@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}JournalJogAI · Settings{% endblock %}
+{% block head_styles %}
+    body {
+        padding: 32px;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #0d1f17, #152920);
+        color: #f7f4ed;
+    }
+
+    .settings-wrapper {
+        max-width: 760px;
+        margin: 0 auto;
+        background: #1b2d24;
+        border-radius: 24px;
+        padding: 40px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .settings-wrapper h1 {
+        margin: 0 0 20px;
+        font-size: 2rem;
+        color: #eaf4ec;
+    }
+
+    .settings-section {
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        padding-top: 20px;
+        margin-top: 20px;
+    }
+
+    .settings-section:first-of-type {
+        border-top: none;
+        padding-top: 0;
+        margin-top: 0;
+    }
+
+    .settings-section h2 {
+        margin: 0 0 8px;
+        font-size: 1.1rem;
+        color: #96d7b2;
+    }
+
+    .settings-section p {
+        margin: 0 0 12px;
+        color: #b4cabf;
+    }
+
+    .settings-section input {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.1);
+        padding: 12px 14px;
+        font-size: 1rem;
+        background: #102019;
+        color: #f7f4ed;
+    }
+
+    .settings-section button {
+        border: none;
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        background: #7ed0a4;
+        color: #0d1f17;
+        cursor: pointer;
+    }
+
+    .feature-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .feature-row:last-child {
+        border-bottom: none;
+    }
+
+    .feature-row strong {
+        display: block;
+        font-size: 1rem;
+        color: #e4f3ea;
+    }
+
+    .feature-row span {
+        color: #9fb6ac;
+        font-size: 0.9rem;
+    }
+
+    .feature-row form {
+        margin: 0;
+    }
+
+    .feature-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .feature-advanced-btn {
+        border: none;
+        background: transparent;
+        color: #7ed0a4;
+        font-size: 0.85rem;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .advanced-panel {
+        margin-top: 10px;
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(15, 37, 27, 0.6);
+    }
+
+    .advanced-panel form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .advanced-panel input {
+        width: 160px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.15);
+        padding: 8px 10px;
+        background: #0f241b;
+        color: #f7f4ed;
+    }
+
+    .advanced-panel button {
+        align-self: flex-start;
+        border: none;
+        border-radius: 999px;
+        padding: 8px 14px;
+        background: #7ed0a4;
+        color: #0d1f17;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .advanced-hint {
+        margin: 0;
+        font-size: 0.82rem;
+        color: #8fb29f;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 48px;
+        height: 26px;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255, 255, 255, 0.2);
+        transition: 0.2s;
+        border-radius: 26px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        top: 3px;
+        background-color: #0d1f17;
+        border-radius: 50%;
+        transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+        background-color: #7ed0a4;
+    }
+
+    .switch input:checked + .slider:before {
+        transform: translateX(22px);
+        background-color: #0f291f;
+    }
+{% endblock %}
+
+{% block page_scripts %}
+    <script>
+        document.querySelectorAll(".toggle-edit").forEach((button) => {
+            const inputId = button.dataset.editTarget;
+            const formId = button.dataset.form;
+            const input = document.getElementById(inputId);
+            const form = document.getElementById(formId);
+            if (!input || !form) {
+                return;
+            }
+
+            button.addEventListener("click", () => {
+                if (input.hasAttribute("readonly")) {
+                    input.removeAttribute("readonly");
+                    input.focus();
+                    button.textContent = "Save";
+                } else {
+                    form.submit();
+                }
+            });
+        });
+
+        document.querySelectorAll("[data-toggle-send]").forEach((checkbox) => {
+            const hiddenId = checkbox.dataset.toggleSend;
+            const hiddenInput = document.getElementById(hiddenId);
+            checkbox.addEventListener("change", () => {
+                if (hiddenInput) {
+                    hiddenInput.value = checkbox.checked ? "1" : "0";
+                }
+                if (checkbox.form) {
+                    checkbox.form.submit();
+                }
+            });
+        });
+        document.querySelectorAll("[data-advanced-target]").forEach((button) => {
+            const targetId = button.dataset.advancedTarget;
+            const target = document.getElementById(targetId);
+            const defaultLabel = button.dataset.advancedLabel || "Advanced";
+            if (!target) return;
+            button.addEventListener("click", () => {
+                const isHidden = target.hasAttribute("hidden");
+                if (isHidden) {
+                    target.removeAttribute("hidden");
+                    button.textContent = "Close";
+                } else {
+                    target.setAttribute("hidden", "hidden");
+                    button.textContent = defaultLabel;
+                }
+            });
+        });
+    </script>
+{% endblock %}
+
+{% block content %}
+    <div class="settings-wrapper">
+        <h1>Settings</h1>
+        <div class="settings-section">
+            <h2>Profile Settings</h2>
+            <p>Update the basics tied to your account.</p>
+            <form method="post" action="{{ url_for('auth.settings_update_profile') }}" id="name-form" style="display:flex;flex-direction:column;gap:14px;">
+                <input type="hidden" name="action" value="user" />
+                <input type="hidden" name="field" value="name" />
+                <label for="name" style="color:#c7dacf;font-size:0.9rem;">Name</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <input type="text" id="name" name="value" value="{{ current_user.name or '' }}" required style="flex:1;" readonly />
+                    <button type="button" class="toggle-edit" data-edit-target="name" data-form="name-form" style="padding:10px 16px;">Edit</button>
+                </div>
+            </form>
+            <form method="post" action="{{ url_for('auth.settings_update_profile') }}" id="email-form" style="display:flex;flex-direction:column;gap:14px;">
+                <input type="hidden" name="action" value="user" />
+                <input type="hidden" name="field" value="email" />
+                <label for="email" style="color:#c7dacf;font-size:0.9rem;">Email</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <input type="email" id="email" name="value" value="{{ current_user.email }}" required style="flex:1;" readonly />
+                    <button type="button" class="toggle-edit" data-edit-target="email" data-form="email-form" style="padding:10px 16px;">Edit</button>
+                </div>
+            </form>
+        </div>
+        <div class="settings-section">
+            <h2>Personal Information</h2>
+            <p>These details will auto-update when JournalBuddy confidently infers them from your entries. Height and weight let us tailor your daily water goal.</p>
+            {% for field in profile_fields %}
+                {% set value = profile_values[field.key] %}
+                <form method="post" action="{{ url_for('auth.settings_update_profile') }}" id="profile-form-{{ field.key }}" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+                    <input type="hidden" name="action" value="profile" />
+                    <input type="hidden" name="field" value="{{ field.key }}" />
+                    <label for="profile-{{ field.key }}" style="color:#c7dacf;font-size:0.9rem;">{{ field.label }}</label>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <input
+                            type="{{ field.type }}"
+                            id="profile-{{ field.key }}"
+                            name="value"
+                            value="{{ value or '' }}"
+                            {% if field.type != 'number' %}required{% endif %}
+                            {% if field.type == 'number' %}step="0.1" inputmode="decimal"{% endif %}
+                            style="flex:1;"
+                            readonly
+                        />
+                        <button type="button" class="toggle-edit" data-edit-target="profile-{{ field.key }}" data-form="profile-form-{{ field.key }}" style="padding:10px 16px;">Edit</button>
+                    </div>
+                </form>
+            {% endfor %}
+        </div>
+        <div class="settings-section">
+            <h2>Features</h2>
+            <p>Decide which copilots stay visible inside the Journal Studio.</p>
+            <div class="feature-row">
+                <div>
+                    <strong>Voice Capture</strong>
+                    <span>Transcribe spoken thoughts straight into the page.</span>
+                </div>
+                <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
+                    <input type="hidden" name="action" value="feature" />
+                    <input type="hidden" name="field" value="mic_enabled" />
+                    <input type="hidden" name="value" id="feature-mic-toggle" value="{{ 1 if feature_prefs.mic_enabled else 0 }}" />
+                    <label class="switch">
+                        <input type="checkbox" {% if feature_prefs.mic_enabled %}checked{% endif %} data-toggle-send="feature-mic-toggle" />
+                        <span class="slider"></span>
+                    </label>
+                </form>
+            </div>
+            <div class="feature-row">
+                <div>
+                    <strong>Action List</strong>
+                    <span>Let Journal Buddy surface to-dos next to your notebook.</span>
+                </div>
+                <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
+                    <input type="hidden" name="action" value="feature" />
+                    <input type="hidden" name="field" value="tasks_enabled" />
+                    <input type="hidden" name="value" id="feature-task-toggle" value="{{ 1 if feature_prefs.tasks_enabled else 0 }}" />
+                    <label class="switch">
+                        <input type="checkbox" {% if feature_prefs.tasks_enabled %}checked{% endif %} data-toggle-send="feature-task-toggle" />
+                        <span class="slider"></span>
+                    </label>
+                </form>
+            </div>
+            <div class="feature-row">
+                <div>
+                    <strong>Water Panel</strong>
+                    <span>Show the hydration tracker inside the Tools & Trackers sidebar.</span>
+                </div>
+                <div class="feature-actions">
+                    <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
+                        <input type="hidden" name="action" value="feature" />
+                        <input type="hidden" name="field" value="water_enabled" />
+                        <input type="hidden" name="value" id="feature-water-toggle" value="{{ 1 if feature_prefs.water_enabled else 0 }}" />
+                        <label class="switch">
+                            <input type="checkbox" {% if feature_prefs.water_enabled %}checked{% endif %} data-toggle-send="feature-water-toggle" />
+                            <span class="slider"></span>
+                        </label>
+                    </form>
+                    <button type="button" class="feature-advanced-btn" data-advanced-target="water-advanced" data-advanced-label="Advanced">Advanced</button>
+                </div>
+            </div>
+            <div class="advanced-panel" id="water-advanced" hidden>
+                <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
+                    <input type="hidden" name="action" value="feature" />
+                    <input type="hidden" name="field" value="water_goal_liters" />
+                    <label for="water-goal-input" style="color:#c7dacf;font-size:0.9rem;">Custom daily water goal (liters)</label>
+                    <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        id="water-goal-input"
+                        name="value"
+                        value="{{ feature_prefs.water_goal_liters or '' }}"
+                        placeholder="Leave blank for auto goal"
+                        inputmode="decimal"
+                    />
+                    <button type="submit">Save Goal</button>
+                    <p class="advanced-hint">Leave the field empty to let Journal Buddy calculate a goal from your profile.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}

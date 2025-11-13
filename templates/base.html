@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}JournalJogAI{% endblock %}</title>
+    <style>
+        :root {
+            font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+            background-color: #0f1c17;
+            color: #f7f4ed;
+        }
+
+        body {
+            margin: 0;
+            background: #0f1c17;
+        }
+
+        .app-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 28px;
+            background: #182a22;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .brand {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #96d7b2;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .hamburger {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #1f352a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px;
+            cursor: pointer;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .hamburger span {
+            display: block;
+            height: 2px;
+            background: #f7f4ed;
+            border-radius: 2px;
+        }
+
+        .hamburger:hover {
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .drawer {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        .drawer.open {
+            pointer-events: auto;
+        }
+
+        .drawer .overlay {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .drawer.open .overlay {
+            opacity: 1;
+        }
+
+        .drawer-panel {
+            width: min(280px, 78vw);
+            background: #12221c;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.4);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            color: #e7f2eb;
+        }
+
+        .drawer.open .drawer-panel {
+            transform: translateX(0);
+        }
+
+        .drawer-panel h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #9bd3b0;
+        }
+
+        .drawer-panel nav {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .drawer-panel a {
+            text-decoration: none;
+            color: #e7f2eb;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            transition: background 0.2s ease;
+        }
+
+        .drawer-panel a:hover,
+        .drawer-panel a.active {
+            background: rgba(126, 208, 164, 0.15);
+        }
+
+        .page-content {
+            flex: 1;
+            padding: 32px;
+        }
+
+        @media (max-width: 768px) {
+            .page-content {
+                padding: 20px;
+            }
+        }
+
+        {% block head_styles %}{% endblock %}
+    </style>
+    {% block head_scripts %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <header class="top-bar">
+            <div style="display:flex; align-items:center; gap:18px;">
+                <button class="hamburger" id="hamburger-btn" aria-label="Open navigation">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <div class="brand">JournalJogAI</div>
+            </div>
+            <div style="position:relative;display:flex;align-items:center;gap:14px;">
+                {% if current_user.is_authenticated %}
+                    <button id="profile-btn" aria-label="Profile menu" style="width:44px;height:44px;border-radius:50%;background:#1f352a;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#7ed0a4;text-decoration:none;font-size:1.2rem;cursor:pointer;">
+                        👤
+                    </button>
+                    <div id="profile-dropdown" style="position:absolute;top:54px;right:0;background:#12221c;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;display:none;min-width:220px;box-shadow:0 18px 40px rgba(0,0,0,0.4);">
+                        <div style="margin-bottom:10px;">
+                            <div style="font-weight:600;">{{ current_user.name or current_user.email.split('@')[0] }}</div>
+                            <div style="font-size:0.85rem;color:#b4cabf;">{{ current_user.email }}</div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                            <a href="{{ url_for('settings') }}" style="text-decoration:none;color:#7ed0a4;">⚙️ Settings</a>
+                            <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+                                <button type="submit" style="width:100%;border:none;background:#7ed0a4;color:#0d1f17;border-radius:10px;padding:8px;font-weight:600;cursor:pointer;">Sign Out</button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" style="color:#f7f4ed;text-decoration:none;font-weight:600;">Sign In</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="page-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div style="max-width: 900px; margin: 12px auto;">
+                        {% for category, message in messages %}
+                            <div style="background: rgba(126,208,164,0.15); border:1px solid rgba(126,208,164,0.4); color:#e8f0ea; padding:12px 16px; border-radius:12px; margin-bottom:8px;">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <div class="drawer" id="site-drawer">
+        <div class="drawer-panel">
+            <h2>Quick Access</h2>
+            <nav>
+                <a href="{{ url_for('journal_home') }}" class="{% if active_page == 'journal' %}active{% endif %}">📝 Journal Studio</a>
+                <a href="{{ url_for('insights_page') }}" class="{% if active_page == 'insights' %}active{% endif %}">✨ Insights Hub</a>
+                <a href="{{ url_for('voice_page') }}" class="{% if active_page == 'voice' %}active{% endif %}">🎙️ Voice Lab</a>
+                <a href="{{ url_for('analytics_page') }}" class="{% if active_page == 'analytics' %}active{% endif %}">📈 Analytics</a>
+                <a href="{{ url_for('journal.list_entries') }}" class="{% if active_page == 'journal_entries' %}active{% endif %}">📚 Saved Journals</a>
+                <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">⚙️ Settings</a>
+            </nav>
+        </div>
+        <div class="overlay" id="drawer-overlay"></div>
+    </div>
+
+    <script>
+        const drawer = document.getElementById("site-drawer");
+        const hamburgerBtn = document.getElementById("hamburger-btn");
+        const drawerOverlay = document.getElementById("drawer-overlay");
+
+        const closeDrawer = () => drawer.classList.remove("open");
+        const openDrawer = () => drawer.classList.add("open");
+
+        hamburgerBtn?.addEventListener("click", () => {
+            if (drawer.classList.contains("open")) {
+                closeDrawer();
+            } else {
+                openDrawer();
+            }
+        });
+
+        drawerOverlay?.addEventListener("click", closeDrawer);
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                closeDrawer();
+            }
+        });
+        const profileBtn = document.getElementById("profile-btn");
+        const profileDropdown = document.getElementById("profile-dropdown");
+
+        if (profileBtn && profileDropdown) {
+            profileBtn.addEventListener("click", (event) => {
+                event.stopPropagation();
+                profileDropdown.style.display = profileDropdown.style.display === "block" ? "none" : "block";
+            });
+
+            document.addEventListener("click", (event) => {
+                if (!profileDropdown.contains(event.target) && event.target !== profileBtn) {
+                    profileDropdown.style.display = "none";
+                }
+            });
+        }
+    </script>
+    {% block page_scripts %}{% endblock %}
+</body>
+</html>

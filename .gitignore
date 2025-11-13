@@ -1,0 +1,28 @@
+.env
+.venv/
+__pycache__/
+.mypy_cache/
+*.pyc
+allfiles.txt
+
+# Ignore everything in the parent Virtual_Drive folder
+../*
+
+# But include this actual project folder
+!JournalJogAI/
+
+# Inside this project, ignore any large AI or setup files
+*.exe
+*.bin
+*.pt
+*.gguf
+*.safetensors
+*.zip
+models/
+.models/
+
+# Local runtime artifacts
+instance/
+*.db
+*.sqlite
+journaljogai.db

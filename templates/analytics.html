@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}JournalJogAI · Hydration Analytics{% endblock %}
+
+{% block head_styles %}
+    .analytics-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        background: #1b2d24;
+        border-radius: 26px;
+        padding: 36px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        color: #f7f4ed;
+    }
+
+    .analytics-header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .analytics-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .analytics-controls label {
+        font-size: 0.85rem;
+        color: #9fb6ac;
+    }
+
+    .analytics-controls select {
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #122019;
+        color: #f7f4ed;
+        padding: 10px 14px;
+        font-size: 0.95rem;
+    }
+
+    .chart-card {
+        background: #122019;
+        border-radius: 20px;
+        padding: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        min-height: 360px;
+        height: 360px;
+        position: relative;
+    }
+
+    .analytics-empty {
+        text-align: center;
+        padding: 80px 20px;
+        color: #9fb6ac;
+        font-size: 1rem;
+    }
+
+    .analytics-summary {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        font-size: 0.9rem;
+        color: #cde7dc;
+    }
+{% endblock %}
+
+{% block content %}
+    <div class="analytics-wrapper">
+        <div class="analytics-header">
+            <div>
+                <h1 style="margin:0;">Hydration Analytics</h1>
+                <p style="margin:6px 0 0;color:#90a89d;">Track how consistently you're hydrating throughout the day or across the week.</p>
+            </div>
+            <div class="analytics-controls">
+                <label>
+                    View:
+                    <select id="analytics-mode">
+                        <option value="day">Today</option>
+                        <option value="week">This Week</option>
+                    </select>
+                </label>
+                <label>
+                    Date:
+                    <select id="analytics-date" {% if not available_dates %}disabled{% endif %}>
+                        {% for iso_date in available_dates %}
+                            <option value="{{ iso_date }}">{{ iso_date }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </div>
+        <div class="chart-card">
+            {% if available_dates %}
+                <canvas id="water-chart"></canvas>
+                <div class="analytics-empty" id="analytics-empty" hidden>No hydration data for this range.</div>
+                <div class="analytics-summary" id="analytics-summary" hidden></div>
+            {% else %}
+                <div class="analytics-empty">Log some water entries to unlock historical analytics.</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const availableDates = {{ available_dates|tojson }};
+        const modeSelect = document.getElementById("analytics-mode");
+        const dateSelect = document.getElementById("analytics-date");
+        const chartCanvas = document.getElementById("water-chart");
+        const emptyState = document.getElementById("analytics-empty");
+        const summaryEl = document.getElementById("analytics-summary");
+        let waterChart = null;
+
+        const hasData = Array.isArray(availableDates) && availableDates.length > 0;
+        if (hasData && dateSelect) {
+            dateSelect.value = availableDates[0];
+        }
+
+        const renderChart = (payload) => {
+            if (!chartCanvas) return;
+            const ctx = chartCanvas.getContext("2d");
+            const labels = payload.points.map((pt) => pt.label);
+            const values = payload.points.map((pt) => pt.value);
+            const datasetLabel = payload.mode === "week"
+                ? "% of goal per day"
+                : "Cumulative % of goal";
+
+            if (waterChart) {
+                waterChart.destroy();
+            }
+
+            waterChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: datasetLabel,
+                            data: values,
+                            borderColor: "#7ed0a4",
+                            backgroundColor: "rgba(126, 208, 164, 0.2)",
+                            tension: 0.35,
+                            pointRadius: 4,
+                            fill: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 125,
+                            title: {
+                                display: true,
+                                text: "% of daily goal",
+                            },
+                            ticks: {
+                                callback: (value) => `${value}%`,
+                            },
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: payload.mode === "week" ? "Day" : "Time",
+                            },
+                        },
+                    },
+                    plugins: {
+                        legend: {
+                            display: false,
+                        },
+                    },
+                },
+            });
+        };
+
+        const updateSummary = (payload) => {
+            if (!summaryEl) return;
+            summaryEl.hidden = false;
+            const parts = [
+                `<span><strong>Total:</strong> ${payload.total_display || "0 mL"}</span>`,
+                `<span><strong>Goal:</strong> ${payload.goal_display || "—"}</span>`,
+            ];
+            if (payload.mode === "day") {
+                parts.push(
+                    `<span><strong>Remaining:</strong> ${payload.remaining_display || "—"}</span>`
+                );
+            }
+            summaryEl.innerHTML = parts.join("");
+        };
+
+        const fetchAnalytics = async () => {
+            if (!hasData) return;
+            const mode = modeSelect.value;
+            const date = dateSelect.value;
+            try {
+                const response = await fetch(`/journal/water/analytics?mode=${mode}&date=${date}`);
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to load analytics.");
+                }
+                if (!payload.points || !payload.points.length) {
+                    if (emptyState) emptyState.hidden = false;
+                    if (summaryEl) summaryEl.hidden = true;
+                    if (waterChart) {
+                        waterChart.destroy();
+                        waterChart = null;
+                    }
+                    return;
+                }
+                if (emptyState) emptyState.hidden = true;
+                renderChart(payload);
+                updateSummary(payload);
+            } catch (error) {
+                if (emptyState) {
+                    emptyState.textContent = error.message;
+                    emptyState.hidden = false;
+                }
+            }
+        };
+
+        if (hasData) {
+            fetchAnalytics();
+            modeSelect.addEventListener("change", fetchAnalytics);
+            dateSelect.addEventListener("change", fetchAnalytics);
+        }
+    </script>
+{% endblock %}

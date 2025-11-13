@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}JournalJogAI · Saved Journals{% endblock %}
+{% block head_styles %}
+    body {
+        padding: 32px;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #0d1f17, #152920);
+        color: #f7f4ed;
+    }
+
+    .entries-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .entry-preview {
+        background: #1b2d24;
+        border-radius: 18px;
+        padding: 18px 22px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .entry-preview:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .entry-preview h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #eaf4ec;
+    }
+
+    .entry-preview h3 {
+        margin: 4px 0 0;
+        font-size: 0.9rem;
+        font-weight: normal;
+        color: #9fb6ac;
+    }
+
+    .entry-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+    }
+
+    .entry-modal.active {
+        display: flex;
+    }
+
+    .entry-modal-content {
+        max-width: 800px;
+        width: 90vw;
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #1b2d24;
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .entry-modal-content h2 {
+        margin: 0;
+        font-size: 1.6rem;
+        color: #eaf4ec;
+    }
+
+    .entry-modal-content h3 {
+        margin: 8px 0 16px;
+        font-size: 1rem;
+        color: #9fb6ac;
+    }
+
+    .entry-modal-content p {
+        margin: 10px 0 20px;
+        color: #c9ded3;
+    }
+
+    .entry-modal-content pre {
+        white-space: pre-wrap;
+        line-height: 1.7;
+        color: #f2fdf6;
+        background: #15251d;
+        padding: 16px;
+        border-radius: 16px;
+        font-size: 1rem;
+    }
+
+    .close-modal {
+        border: none;
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        background: #7ed0a4;
+        color: #0d1f17;
+        cursor: pointer;
+        margin-top: 16px;
+    }
+{% endblock %}
+
+{% block content %}
+    <div class="entries-wrapper">
+        <h1>Saved Journals</h1>
+        {% if entries %}
+            {% for entry in entries %}
+                <article class="entry-preview" data-entry='{{ {
+                    "id": entry.id,
+                    "title": entry.title,
+                    "date": entry.entry_date.strftime("%A, %B %d, %Y"),
+                    "summary": entry.summary,
+                    "content": entry.content
+                } | tojson }}'>
+                    <h2>{{ entry.title }}</h2>
+                    <h3>{{ entry.entry_date.strftime("%A, %B %d, %Y") }}</h3>
+                </article>
+            {% endfor %}
+        {% else %}
+            <p>No journal entries yet. Capture something in Journal Studio and hit “Save Entry”.</p>
+        {% endif %}
+    </div>
+
+    <div class="entry-modal" id="entry-modal">
+        <div class="entry-modal-content" id="entry-modal-content">
+            <h2 id="modal-title"></h2>
+            <h3 id="modal-date"></h3>
+            <pre id="modal-content"></pre>
+            <div id="modal-summary-wrapper" style="display:none;">
+                <h3 style="margin-top:24px;">Summary</h3>
+                <p id="modal-summary"></p>
+            </div>
+            <button type="button" class="close-modal" id="close-modal-btn">Close</button>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script>
+        const modal = document.getElementById("entry-modal");
+        const modalTitle = document.getElementById("modal-title");
+        const modalDate = document.getElementById("modal-date");
+        const modalSummary = document.getElementById("modal-summary");
+        const modalSummaryWrapper = document.getElementById("modal-summary-wrapper");
+        const modalContent = document.getElementById("modal-content");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+
+        document.querySelectorAll(".entry-preview").forEach((card) => {
+            card.addEventListener("click", async () => {
+                const data = JSON.parse(card.dataset.entry);
+                modalTitle.textContent = data.title;
+                modalDate.textContent = data.date;
+                modalContent.textContent = data.content;
+                modalSummaryWrapper.style.display = "none";
+
+                if (!data.summary) {
+                    modalSummaryWrapper.style.display = "block";
+                    modalSummary.textContent = "Generating journal summary...";
+                    try {
+                        const response = await fetch(`/journal/summary/${data.id}`);
+                        const payload = await response.json();
+                        if (!response.ok) {
+                            throw new Error(payload.error || "Unable to summarize.");
+                        }
+                        data.summary = payload.summary;
+                        data.title = payload.title || data.title;
+                        card.dataset.entry = JSON.stringify(data);
+                        modalTitle.textContent = data.title;
+                        modalSummary.textContent = data.summary;
+                    } catch (error) {
+                        modalSummary.textContent = error.message;
+                    }
+                } else {
+                    modalSummaryWrapper.style.display = "block";
+                    modalSummary.textContent = data.summary;
+                }
+
+                modal.classList.add("active");
+            });
+        });
+
+        const closeModal = () => modal.classList.remove("active");
+        closeModalBtn.addEventListener("click", closeModal);
+        modal.addEventListener("click", (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+{% endblock %}

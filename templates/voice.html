@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}JournalJogAI · Voice Lab{% endblock %}
+{% block head_styles %}
+    body {
+        padding: 32px;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #0d1f17, #152920);
+        color: #f7f4ed;
+    }
+
+    .voice-wrapper {
+        max-width: 880px;
+        margin: 0 auto;
+        background: #1b2d24;
+        border-radius: 26px;
+        padding: 40px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .voice-wrapper h1 {
+        margin: 0;
+        font-size: 2rem;
+        color: #eaf4ec;
+    }
+
+    .voice-wrapper p {
+        color: #b4cabf;
+        line-height: 1.5;
+    }
+
+    .voice-roadmap {
+        margin-top: 36px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+               gap: 18px;
+    }
+
+    .voice-card {
+        background: #22362c;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 18px;
+    }
+
+    .voice-card h3 {
+        margin: 0;
+        font-size: 1rem;
+        color: #7ed0a4;
+    }
+
+    .voice-card p {
+        margin: 8px 0 0;
+        font-size: 0.95rem;
+        color: #f0f5f2;
+    }
+{% endblock %}
+
+{% block content %}
+    <div class="voice-wrapper">
+        <h1>Voice Lab</h1>
+        <p>
+            Experiment with speech-driven journaling. The Journal Studio page already lets you capture
+            a quick thought and transcribe it inline. Voice Lab will evolve into a mini workspace for
+            longer sessions, audio history, and diarist-friendly formatting.
+        </p>
+
+        <div class="voice-roadmap">
+            <div class="voice-card">
+                <h3>Audio Archive</h3>
+                <p>Store voice clips alongside the transcript so you can revisit tone and nuance.</p>
+            </div>
+            <div class="voice-card">
+                <h3>Editing Tools</h3>
+                <p>Clean filler words automatically, highlight emotional beats, and tag follow-ups.</p>
+            </div>
+            <div class="voice-card">
+                <h3>Prompt Templates</h3>
+                <p>Start recordings with guided meditations or structured reflections.</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
