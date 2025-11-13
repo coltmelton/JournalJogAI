@@ -9,6 +9,11 @@
             color: #f7f4ed;
         }
 
+        body.light-mode {
+            background: linear-gradient(180deg, #f8fdf9, #ecf8ef);
+            color: #0f2819;
+        }
+
         .workspace {
             max-width: 1200px;
             margin: 0 auto;
@@ -536,6 +541,149 @@
             cursor: pointer;
         }
 
+        /* Light mode overrides */
+        body.light-mode .workspace {
+            background: #ffffff;
+            color: #102d1d;
+            box-shadow: 0 30px 70px rgba(15, 33, 27, 0.12);
+        }
+
+        body.light-mode .hero-header {
+            background: linear-gradient(120deg, #e5f6eb, #f4fff7);
+            box-shadow: inset 0 0 0 1px rgba(15, 33, 27, 0.05);
+        }
+
+        body.light-mode .hero-header h1 {
+            color: #0f2819;
+        }
+
+        body.light-mode .hero-header p {
+            color: #4b6c59;
+        }
+
+        body.light-mode .buddy-strip {
+            background: linear-gradient(135deg, #f2fbf5, #e4f5ea);
+            color: #0f2919;
+            box-shadow: inset 0 0 0 1px rgba(15, 33, 27, 0.04);
+        }
+
+        body.light-mode .buddy-heading {
+            color: #1a6843;
+        }
+
+        body.light-mode .buddy-content {
+            color: #1c3e2b;
+        }
+
+        body.light-mode .buddy-status {
+            color: #3a5f4b;
+        }
+
+        body.light-mode .buddy-status .pulse {
+            background: #2fb272;
+        }
+
+        body.light-mode .journal-panel {
+            background: #f5fbf6;
+            border-color: rgba(15, 33, 27, 0.08);
+        }
+
+        body.light-mode textarea {
+            color: #0f2919;
+        }
+
+        body.light-mode textarea::placeholder {
+            color: #4a6b59;
+        }
+
+        body.light-mode .journal-meta {
+            color: #4b6c59;
+        }
+
+        body.light-mode .side-panel {
+            background: #fcfffd;
+            border-color: rgba(15, 33, 27, 0.08);
+            color: #123422;
+        }
+
+        body.light-mode .record-btn {
+            background: rgba(31, 117, 76, 0.08);
+            color: #205735;
+            border-color: rgba(31, 117, 76, 0.25);
+        }
+
+        body.light-mode .record-btn.recording {
+            background: #2eb573;
+            color: #ffffff;
+        }
+
+        body.light-mode .task-panel {
+            background: #f2faf4;
+            border-color: rgba(15, 33, 27, 0.08);
+        }
+
+        body.light-mode .task-entry {
+            background: rgba(255, 255, 255, 0.95);
+            border-color: rgba(31, 117, 76, 0.2);
+        }
+
+        body.light-mode .task-item {
+            background: #ffffff;
+        }
+
+        body.light-mode .task-desc {
+            color: #123c27;
+        }
+
+        body.light-mode .task-summary {
+            color: #587663;
+        }
+
+        body.light-mode #task-empty {
+            color: #698c79;
+        }
+
+        body.light-mode .water-panel {
+            background: #f3fbf5;
+            border-color: rgba(15, 33, 27, 0.08);
+        }
+
+        body.light-mode .water-progress-track {
+            background: rgba(15, 33, 27, 0.1);
+        }
+
+        body.light-mode .water-percent-chip {
+            color: #355f4a;
+        }
+
+        body.light-mode .water-icon {
+            background: rgba(25, 120, 80, 0.12);
+            border: 1px solid rgba(25, 120, 80, 0.2);
+        }
+
+        body.light-mode .water-input-group input {
+            background: #ffffff;
+            color: #0f2919;
+            border-color: rgba(15, 33, 27, 0.15);
+        }
+
+        body.light-mode .water-input-group button {
+            background: #28a665;
+            color: #ffffff;
+        }
+
+        body.light-mode .water-actions button {
+            background: rgba(31, 117, 76, 0.08);
+            border-color: rgba(31, 117, 76, 0.3);
+            color: #205735;
+        }
+
+        body.light-mode .water-info-drawer,
+        body.light-mode .water-log-drawer {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(15, 33, 27, 0.08);
+        }
+
         .date-modal {
             position: fixed;
             inset: 0;
@@ -672,6 +820,11 @@
         .primary-btn:not(:disabled):hover {
             transform: translateY(-1px);
             box-shadow: 0 10px 30px rgba(94, 210, 162, 0.35);
+        }
+
+        body.light-mode .primary-btn {
+            background: linear-gradient(120deg, #28a967, #6fd8a3);
+            color: #fdfdfd;
         }
 
         .task-panel {

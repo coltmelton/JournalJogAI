@@ -68,16 +68,6 @@ def create_app() -> Flask:
         db.session.commit()
         return render_template("index.html", active_page="journal", feature_prefs=feature_prefs)
 
-    @app.get("/insights")
-    @login_required
-    def insights_page() -> str:
-        return render_template("insights.html", active_page="insights")
-
-    @app.get("/voice-lab")
-    @login_required
-    def voice_page() -> str:
-        return render_template("voice.html", active_page="voice")
-
     @app.get("/settings")
     @login_required
     def settings() -> str:

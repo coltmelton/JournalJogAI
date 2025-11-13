@@ -1,13 +1,6 @@
 {% extends "base.html" %}
 {% block title %}JournalJogAI · Saved Journals{% endblock %}
 {% block head_styles %}
-    body {
-        padding: 32px;
-        min-height: 100vh;
-        background: radial-gradient(circle at top, #0d1f17, #152920);
-        color: #f7f4ed;
-    }
-
     .entries-wrapper {
         max-width: 900px;
         margin: 0 auto;
@@ -106,6 +99,54 @@
         color: #0d1f17;
         cursor: pointer;
         margin-top: 16px;
+    }
+
+    body.light-mode .entry-preview {
+        background: #ffffff;
+        border-color: rgba(15, 33, 27, 0.08);
+        box-shadow: 0 12px 30px rgba(15, 33, 27, 0.12);
+    }
+
+    body.light-mode .entry-preview h2 {
+        color: #133c27;
+    }
+
+    body.light-mode .entry-preview h3 {
+        color: #536e61;
+    }
+
+    body.light-mode .entry-modal {
+        background: rgba(255, 255, 255, 0.85);
+    }
+
+    body.light-mode .entry-modal-content {
+        background: #ffffff;
+        color: #0f2919;
+        box-shadow: 0 20px 50px rgba(15, 33, 27, 0.15);
+    }
+
+    body.light-mode .entry-modal-content h2 {
+        color: #123924;
+    }
+
+    body.light-mode .entry-modal-content h3 {
+        color: #456654;
+    }
+
+    body.light-mode .entry-modal-content p {
+        color: #355440;
+    }
+
+    body.light-mode .entry-modal-content pre {
+        background: #f3fbf6;
+        color: #123924;
+        border: 1px solid rgba(15, 33, 27, 0.08);
+    }
+
+    body.light-mode .close-modal {
+        background: linear-gradient(120deg, #28a966, #62d293);
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(40, 169, 102, 0.25);
     }
 {% endblock %}
 
