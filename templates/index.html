@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% set water_enabled = feature_prefs.water_enabled if feature_prefs else True %}
+{% set tasks_enabled = feature_prefs.tasks_enabled if feature_prefs else True %}
+{% set mic_enabled = feature_prefs.mic_enabled if feature_prefs else True %}
 {% block title %}JournalJogAI · Journal Studio{% endblock %}
 {% block head_styles %}
         body {
@@ -622,6 +624,15 @@
             border-color: rgba(15, 33, 27, 0.08);
         }
 
+        body.light-mode .task-header h4 {
+            color: #185c36;
+        }
+
+        body.light-mode .task-add-btn {
+            background: rgba(24, 122, 78, 0.14);
+            color: #185c36;
+        }
+
         body.light-mode .task-entry {
             background: rgba(255, 255, 255, 0.95);
             border-color: rgba(31, 117, 76, 0.2);
@@ -1037,10 +1048,13 @@
                         Capture voice notes, surface action items, and keep momentum.
                     </p>
                 </div>
+                {% if mic_enabled %}
                 <button type="button" class="record-btn" id="record-btn">
                     Enable Mic
                 </button>
+                {% endif %}
 
+                {% if tasks_enabled %}
                 <div class="task-panel">
                     <div class="task-header">
                         <h4>To-Do</h4>
@@ -1061,6 +1075,7 @@
                     </p>
                     <ul id="task-list"></ul>
                 </div>
+                {% endif %}
 
                 {% if water_enabled %}
                 <div class="water-panel" id="water-panel">
@@ -1192,6 +1207,7 @@
         let isRecording = false;
         let mediaUnavailable = false;
         let lastSentenceCount = 0;
+        let lastWordBucket = 0;
         let lastInsightTime = 0;
         let controller = null;
         let lastInteraction = Date.now();
@@ -1593,12 +1609,15 @@
             } catch (error) {
                 setStatus(`Voice error: ${error.message}`);
             } finally {
-                recordBtn.textContent = recordBtnDefaultText;
-                recordBtn.classList.remove("recording");
+                if (recordBtn) {
+                    recordBtn.textContent = recordBtnDefaultText;
+                    recordBtn.classList.remove("recording");
+                }
             }
         };
 
         const startRecording = async () => {
+            if (!recordBtn) return;
             if (mediaUnavailable) return;
             if (!hasMediaSupport()) {
                 setStatus("Voice capture requires Edge/Chrome on HTTPS or localhost.");
@@ -1642,6 +1661,7 @@
         };
 
         const stopRecording = () => {
+            if (!recordBtn) return;
             if (mediaRecorder && isRecording) {
                 isRecording = false;
                 mediaRecorder.stop();
@@ -1654,9 +1674,11 @@
             const text = journalInput.value.trim();
             const chars = text.length;
             const sentenceCount = countSentences(text);
+            const words = countWords(text);
+            const wordBucket = Math.floor(words / 15);
 
-            if (chars < MIN_CHARS || sentenceCount === 0) {
-                setStatus("Keep writing - Journal Buddy reacts every sentence.");
+            if (chars < MIN_CHARS && wordBucket === 0) {
+                setStatus("Keep writing - Journal Buddy reacts every sentence or every 15 words.");
                 return;
             }
 
@@ -1664,12 +1686,14 @@
             if (
                 !force &&
                 sentenceCount === lastSentenceCount &&
+                wordBucket === lastWordBucket &&
                 now - lastInsightTime < 6000
             ) {
                 return;
             }
 
             lastSentenceCount = sentenceCount;
+            lastWordBucket = wordBucket;
 
             if (controller) {
                 controller.abort();
@@ -1709,6 +1733,7 @@
         };
 
         const initializeVoiceSupport = () => {
+            if (!recordBtn) return;
             if (!hasMediaSupport()) {
                 setStatus("Voice capture requires Edge/Chrome on HTTPS or localhost.");
                 recordBtn.disabled = true;
@@ -1974,7 +1999,9 @@
         loadLocalDraft();
         setBrainstormPrompt();
         cyclePrompts();
-        initializeVoiceSupport();
+        if (recordBtn) {
+            initializeVoiceSupport();
+        }
         if (buddyFace && buddyMouth) {
             applyBuddyExpression(buddyExpressions[0]);
             startBuddyMoods();

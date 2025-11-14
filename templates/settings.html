@@ -281,13 +281,8 @@
             });
         });
 
-        document.querySelectorAll("[data-toggle-send]").forEach((checkbox) => {
-            const hiddenId = checkbox.dataset.toggleSend;
-            const hiddenInput = document.getElementById(hiddenId);
+        document.querySelectorAll("[data-toggle-submit]").forEach((checkbox) => {
             checkbox.addEventListener("change", () => {
-                if (hiddenInput) {
-                    hiddenInput.value = checkbox.checked ? "1" : "0";
-                }
                 if (checkbox.form) {
                     checkbox.form.submit();
                 }
@@ -373,9 +368,14 @@
                 <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
                     <input type="hidden" name="action" value="feature" />
                     <input type="hidden" name="field" value="mic_enabled" />
-                    <input type="hidden" name="value" id="feature-mic-toggle" value="{{ 1 if feature_prefs.mic_enabled else 0 }}" />
                     <label class="switch">
-                        <input type="checkbox" {% if feature_prefs.mic_enabled %}checked{% endif %} data-toggle-send="feature-mic-toggle" />
+                        <input
+                            type="checkbox"
+                            name="value"
+                            value="1"
+                            {% if feature_prefs.mic_enabled %}checked{% endif %}
+                            data-toggle-submit
+                        />
                         <span class="slider"></span>
                     </label>
                 </form>
@@ -388,9 +388,14 @@
                 <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
                     <input type="hidden" name="action" value="feature" />
                     <input type="hidden" name="field" value="tasks_enabled" />
-                    <input type="hidden" name="value" id="feature-task-toggle" value="{{ 1 if feature_prefs.tasks_enabled else 0 }}" />
                     <label class="switch">
-                        <input type="checkbox" {% if feature_prefs.tasks_enabled %}checked{% endif %} data-toggle-send="feature-task-toggle" />
+                        <input
+                            type="checkbox"
+                            name="value"
+                            value="1"
+                            {% if feature_prefs.tasks_enabled %}checked{% endif %}
+                            data-toggle-submit
+                        />
                         <span class="slider"></span>
                     </label>
                 </form>
@@ -404,9 +409,14 @@
                     <form method="post" action="{{ url_for('auth.settings_update_profile') }}">
                         <input type="hidden" name="action" value="feature" />
                         <input type="hidden" name="field" value="water_enabled" />
-                        <input type="hidden" name="value" id="feature-water-toggle" value="{{ 1 if feature_prefs.water_enabled else 0 }}" />
                         <label class="switch">
-                            <input type="checkbox" {% if feature_prefs.water_enabled %}checked{% endif %} data-toggle-send="feature-water-toggle" />
+                            <input
+                                type="checkbox"
+                                name="value"
+                                value="1"
+                                {% if feature_prefs.water_enabled %}checked{% endif %}
+                                data-toggle-submit
+                            />
                             <span class="slider"></span>
                         </label>
                     </form>

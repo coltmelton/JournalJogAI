@@ -38,6 +38,34 @@ def chat() -> Any:
         )
 
 
+@chat_bp.post("/coach")
+def coach() -> Any:
+    payload: Dict[str, Any] = request.get_json(silent=True) or {}
+    messages: List[Dict[str, str]] = payload.get("messages") or []
+
+    if not messages or not isinstance(messages, list):
+        return jsonify({"error": "Provide at least one chat message."}), 400
+
+    client = current_app.config["LLAMA_CLIENT"]
+
+    try:
+        response_text = client.chat_with_model("openhermes", messages)
+        return jsonify({"response": response_text})
+    except Exception as exc:
+        current_app.logger.exception("Coach request failed.")
+        status_code = getattr(getattr(exc, "response", None), "status_code", 502)
+        details = getattr(exc, "details", str(exc))
+        return (
+            jsonify(
+                {
+                    "error": "Unable to reach Journal Buddy right now.",
+                    "details": details,
+                }
+            ),
+            status_code or 502,
+        )
+
+
 @chat_bp.post("/insights")
 def insights() -> Any:
     payload: Dict[str, Any] = request.get_json(silent=True) or {}

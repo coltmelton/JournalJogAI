@@ -201,28 +201,12 @@
                 modalTitle.textContent = data.title;
                 modalDate.textContent = data.date;
                 modalContent.textContent = data.content;
-                modalSummaryWrapper.style.display = "none";
-
-                if (!data.summary) {
-                    modalSummaryWrapper.style.display = "block";
-                    modalSummary.textContent = "Generating journal summary...";
-                    try {
-                        const response = await fetch(`/journal/summary/${data.id}`);
-                        const payload = await response.json();
-                        if (!response.ok) {
-                            throw new Error(payload.error || "Unable to summarize.");
-                        }
-                        data.summary = payload.summary;
-                        data.title = payload.title || data.title;
-                        card.dataset.entry = JSON.stringify(data);
-                        modalTitle.textContent = data.title;
-                        modalSummary.textContent = data.summary;
-                    } catch (error) {
-                        modalSummary.textContent = error.message;
-                    }
-                } else {
+                if (data.summary) {
                     modalSummaryWrapper.style.display = "block";
                     modalSummary.textContent = data.summary;
+                } else {
+                    modalSummaryWrapper.style.display = "none";
+                    modalSummary.textContent = "";
                 }
 
                 modal.classList.add("active");

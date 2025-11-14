@@ -261,7 +261,379 @@
             box-shadow: 0 4px 12px rgba(244, 179, 51, 0.35);
         }
 
+        .assistant-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(28, 50, 40, 0.85);
+            color: #fdfefc;
+            border-radius: 999px;
+            padding: 6px 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+            transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .assistant-toggle:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            background: rgba(28, 50, 40, 0.95);
+        }
+
+        .assistant-toggle .assistant-icon {
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        body.light-mode .assistant-toggle {
+            background: rgba(231, 246, 238, 0.95);
+            border-color: rgba(15, 33, 27, 0.12);
+            color: #1c4d34;
+        }
+
+        .assistant-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+        }
+
+        .assistant-modal.open {
+            display: flex;
+        }
+
+        .assistant-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+        }
+
+        .assistant-panel {
+            position: relative;
+            width: min(440px, 92vw);
+            min-height: 440px;
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: linear-gradient(165deg, rgba(16, 35, 28, 0.97), rgba(12, 22, 18, 0.92));
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 24px;
+            box-shadow: 0 35px 90px rgba(7, 12, 10, 0.5);
+        }
+
+        body.light-mode .assistant-panel {
+            background: #ffffff;
+            border-color: rgba(15, 33, 27, 0.12);
+            color: #0f2818;
+            box-shadow: 0 30px 60px rgba(15, 33, 27, 0.12);
+        }
+
+        .assistant-panel header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .assistant-panel header h3 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+
+        .assistant-close {
+            border: none;
+            background: transparent;
+            color: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .assistant-thread {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        body.light-mode .assistant-thread {
+            background: rgba(14, 33, 25, 0.04);
+        }
+
+        .assistant-message {
+            padding: 10px 14px;
+            border-radius: 14px;
+            max-width: 90%;
+            line-height: 1.4;
+        }
+
+        .assistant-message.user {
+            align-self: flex-end;
+            background: linear-gradient(120deg, #68d59a, #3fb978);
+            color: #0c2015;
+        }
+
+        .assistant-message.assistant {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #f3faf5;
+        }
+
+        body.light-mode .assistant-message.assistant {
+            background: rgba(15, 33, 27, 0.05);
+            border-color: rgba(15, 33, 27, 0.08);
+            color: #0f2818;
+        }
+
+        .assistant-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .assistant-suggestions button {
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.12);
+            color: inherit;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        body.light-mode .assistant-suggestions button {
+            background: rgba(15, 33, 27, 0.08);
+        }
+
+        .assistant-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .assistant-form input {
+            flex: 1;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(0, 0, 0, 0.2);
+            color: #f7f4ed;
+            padding: 10px 12px;
+        }
+
+        body.light-mode .assistant-form input {
+            background: #f7fbf7;
+            color: #0f2818;
+            border-color: rgba(15, 33, 27, 0.15);
+        }
+
+        .assistant-form button {
+            border: none;
+            border-radius: 12px;
+            padding: 0 16px;
+            font-weight: 600;
+            background: linear-gradient(120deg, #27ab69, #63d79d);
+            color: #0d2015;
+            cursor: pointer;
+        }
+
+        .assistant-status {
+            font-size: 0.85rem;
+            color: #9fb6ac;
+            min-height: 1em;
+        }
+
+        .help-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(31, 53, 42, 0.85);
+            color: #f7f4ed;
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body.light-mode .help-toggle {
+            background: rgba(231, 246, 238, 0.95);
+            border-color: rgba(15, 33, 27, 0.12);
+            color: #185133;
+        }
+
+        .help-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+        }
+
+        .help-modal.open {
+            display: flex;
+        }
+
+        .help-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+        }
+
+        .help-panel {
+            position: relative;
+            width: min(420px, 90vw);
+            max-height: 80vh;
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #13231b;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 22px;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+        }
+
+        body.light-mode .help-panel {
+            background: #ffffff;
+            border-color: rgba(15, 33, 27, 0.12);
+            color: #0f2818;
+            box-shadow: 0 30px 60px rgba(15, 33, 27, 0.12);
+        }
+
+        .help-panel header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .help-panel header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .help-close {
+            border: none;
+            background: transparent;
+            color: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .help-thread {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        .help-message {
+            padding: 10px 14px;
+            border-radius: 14px;
+            max-width: 90%;
+            line-height: 1.4;
+            white-space: pre-line;
+        }
+
+        .help-message.user {
+            align-self: flex-end;
+            background: linear-gradient(120deg, #68d59a, #3fb978);
+            color: #0c2015;
+        }
+
+        .help-message.assistant {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        body.light-mode .help-message.assistant {
+            background: rgba(15, 33, 27, 0.05);
+            border-color: rgba(15, 33, 27, 0.08);
+            color: #0f2818;
+        }
+
+        .help-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .help-suggestions button {
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: inherit;
+            cursor: pointer;
+        }
+
+        body.light-mode .help-suggestions button {
+            background: rgba(15, 33, 27, 0.08);
+        }
+
+        .help-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .help-form input {
+            flex: 1;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(0, 0, 0, 0.2);
+            color: #f7f4ed;
+            padding: 10px 12px;
+        }
+
+        body.light-mode .help-form input {
+            background: #f7fbf7;
+            color: #0f2818;
+            border-color: rgba(15, 33, 27, 0.15);
+        }
+
+        .help-form button {
+            border: none;
+            border-radius: 12px;
+            padding: 0 16px;
+            font-weight: 600;
+            background: linear-gradient(120deg, #27ab69, #63d79d);
+            color: #0d2015;
+            cursor: pointer;
+        }
+
+        .help-status {
+            font-size: 0.85rem;
+            color: #9fb6ac;
+            min-height: 1em;
+        }
+
         #profile-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #1f352a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7ed0a4;
+            text-decoration: none;
+            font-size: 1.2rem;
+            cursor: pointer;
             transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
         }
 
@@ -319,12 +691,16 @@
                 </button>
                 <div class="brand">JournalJogAI</div>
             </div>
-                    <div style="position:relative;display:flex;align-items:center;gap:14px;">
-                        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
-                            <div class="theme-slider"></div>
-                        </button>
-                        {% if current_user.is_authenticated %}
-                            <button id="profile-btn" aria-label="Profile menu" style="width:44px;height:44px;border-radius:50%;background:#1f352a;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#7ed0a4;text-decoration:none;font-size:1.2rem;cursor:pointer;">
+            <div style="position:relative;display:flex;align-items:center;gap:14px;">
+                <button type="button" class="assistant-toggle" id="help-toggle" aria-label="Open Journal Buddy help chat">
+                    <span class="assistant-icon">❔</span>
+                    <span>Help</span>
+                </button>
+                <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
+                    <div class="theme-slider"></div>
+                </button>
+                {% if current_user.is_authenticated %}
+                    <button id="profile-btn" aria-label="Profile menu">
                                 👤
                             </button>
                     <div id="profile-dropdown" style="position:absolute;top:54px;right:0;background:#12221c;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;display:none;min-width:220px;box-shadow:0 18px 40px rgba(0,0,0,0.4);">
@@ -358,6 +734,27 @@
                 {% endif %}
             {% endwith %}
             {% block content %}{% endblock %}
+        </div>
+    </div>
+    <div class="assistant-modal" id="help-modal" aria-hidden="true">
+        <div class="assistant-overlay" id="help-overlay"></div>
+        <div class="assistant-panel" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+            <header>
+                <h3 id="help-modal-title">Journal Buddy Help</h3>
+                <button type="button" class="assistant-close" id="help-close" aria-label="Close help chat">×</button>
+            </header>
+            <div class="assistant-thread" id="help-thread" aria-live="polite"></div>
+            <div class="assistant-status" id="help-status"></div>
+            <div class="assistant-suggestions">
+                <button type="button" data-prompt="How do I log my water intake?">Hydration tips</button>
+                <button type="button" data-prompt="Can you adjust my water goal?">Adjust water goal</button>
+                <button type="button" data-prompt="Show me how to use the to-do list.">To-do help</button>
+                <button type="button" data-prompt="Please disable the task list.">Disable tasks</button>
+            </div>
+            <form class="assistant-form" id="help-form">
+                <input type="text" id="help-input" name="help-input" placeholder="Ask Journal Buddy anything..." autocomplete="off" />
+                <button type="submit">Send</button>
+            </form>
         </div>
     </div>
 
@@ -417,6 +814,262 @@
                     }
                 });
         }
+
+        const extractAssistantAction = (text) => {
+            const match = text.match(/::action::({[\s\S]+})/i);
+            let action = null;
+            if (match) {
+                try {
+                    action = JSON.parse(match[1]);
+                } catch (_) {
+                    action = null;
+                }
+            }
+            const cleanText = match ? text.replace(match[0], "").trim() : text.trim();
+            return { cleanText, action };
+        };
+
+        const normalizeAssistantAction = (action) => {
+            if (!action || typeof action !== "object") return null;
+
+            const featureFields = new Set([
+                "mic_enabled",
+                "tasks_enabled",
+                "water_enabled",
+                "water_goal_liters",
+            ]);
+
+            if (action.category && action.field) {
+                action = { ...action };
+            } else if (action.field && featureFields.has(action.field)) {
+                action = { category: "feature", ...action };
+            } else if (action.feature && action.status) {
+                const map = {
+                    tasks: "tasks_enabled",
+                    water: "water_enabled",
+                    mic: "mic_enabled",
+                };
+                const mappedField = map[action.feature.toLowerCase()];
+                if (!mappedField) return null;
+                const normalizedState = String(action.status).toLowerCase();
+                return {
+                    category: "feature",
+                    field: mappedField,
+                    value:
+                        normalizedState === "on" ||
+                        normalizedState === "true" ||
+                        normalizedState === "enable",
+                };
+            } else {
+                return null;
+            }
+
+            if (
+                action.category === "feature" &&
+                action.field.endsWith("_enabled") &&
+                typeof action.value === "string"
+            ) {
+                const lowered = action.value.toLowerCase();
+                action.value =
+                    lowered === "on" ||
+                    lowered === "true" ||
+                    lowered === "enable" ||
+                    lowered === "1";
+            }
+
+            if (
+                action.category === "feature" &&
+                action.field === "water_goal_liters"
+            ) {
+                if (typeof action.value === "string") {
+                    action.value = parseFloat(action.value.replace(/[^0-9.]/g, ""));
+                }
+            }
+
+            if (action.field === "water_goal_liters") {
+                if (!Number.isFinite(action.value) || action.value <= 0) return null;
+            }
+
+            if (
+                action.field.endsWith("_enabled") &&
+                typeof action.value !== "boolean"
+            ) {
+                return null;
+            }
+
+            return action;
+        };
+
+        const applyAssistantAction = async (action, setStatus) => {
+            setStatus("Updating settings...");
+            try {
+                const response = await fetch("/auth/settings/api", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify(action),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Unable to update settings.");
+                }
+                setStatus(data.message || "Setting updated.");
+                if (action.category === "feature") {
+                    setTimeout(() => window.location.reload(), 800);
+                }
+            } catch (error) {
+                setStatus(error.message || "Failed to update settings.");
+            }
+        };
+
+        const initAssistantAgent = ({
+            toggleBtn,
+            modal,
+            overlay,
+            closeBtn,
+            thread,
+            form,
+            input,
+            status,
+            suggestionButtons,
+            endpoint,
+            greeting,
+            systemPrompt,
+        }) => {
+            if (!toggleBtn || !modal || !overlay || !closeBtn || !thread || !form || !input || !status) {
+                return;
+            }
+
+            let history = [];
+            let busy = false;
+
+            const setStatus = (message) => {
+                status.textContent = message || "";
+            };
+
+            const appendMessage = (role, text) => {
+                const message = document.createElement("div");
+                message.className = `assistant-message ${role}`;
+                message.textContent = text;
+                thread.appendChild(message);
+                thread.scrollTop = thread.scrollHeight;
+            };
+
+            const openModal = () => {
+                modal.classList.add("open");
+                modal.setAttribute("aria-hidden", "false");
+                if (!history.length) {
+                    appendMessage("assistant", greeting);
+                    history.push({ role: "assistant", content: greeting });
+                }
+                input.focus();
+            };
+
+            const closeModal = () => {
+                modal.classList.remove("open");
+                modal.setAttribute("aria-hidden", "true");
+            };
+
+            const sendPrompt = async (prompt) => {
+                if (!prompt || busy) return;
+                const trimmed = prompt.trim();
+                if (!trimmed) return;
+                busy = true;
+                setStatus("Thinking...");
+                appendMessage("user", trimmed);
+                history.push({ role: "user", content: trimmed });
+                if (history.length > 8) {
+                    history = history.slice(-8);
+                }
+            try {
+                const payload = {
+                    messages: [
+                        { role: "system", content: systemPrompt.trim() },
+                        ...history,
+                        ],
+                    };
+                    const response = await fetch(endpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "same-origin",
+                        body: JSON.stringify(payload),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Unable to reach Journal Buddy.");
+                }
+                const raw = data.response || "";
+                const { cleanText, action } = extractAssistantAction(raw);
+                const visibleText =
+                    cleanText ||
+                    (action
+                        ? "All set — updating that setting now."
+                        : raw.trim() || "I'm still here whenever you need me.");
+                history.push({ role: "assistant", content: visibleText });
+                appendMessage("assistant", visibleText);
+                if (action) {
+                    const normalized = normalizeAssistantAction(action);
+                    if (normalized) {
+                        await applyAssistantAction(normalized, setStatus);
+                    } else {
+                        setStatus(
+                            "I couldn't apply that change automatically, but let me know what to adjust.",
+                        );
+                    }
+                } else {
+                    setStatus("");
+                }
+            } catch (error) {
+                setStatus(error.message || "Something went wrong.");
+                } finally {
+                    busy = false;
+                }
+            };
+
+            toggleBtn.addEventListener("click", openModal);
+            closeBtn.addEventListener("click", closeModal);
+            overlay.addEventListener("click", closeModal);
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && modal.classList.contains("open")) {
+                    closeModal();
+                }
+            });
+
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const value = input.value || "";
+                input.value = "";
+                sendPrompt(value);
+            });
+
+            if (suggestionButtons) {
+                suggestionButtons.forEach((button) => {
+                    button.addEventListener("click", () => {
+                        const promptText = button.getAttribute("data-prompt") || "";
+                        sendPrompt(promptText);
+                    });
+                });
+            }
+        };
+
+        initAssistantAgent({
+            toggleBtn: document.getElementById("help-toggle"),
+            modal: document.getElementById("help-modal"),
+            overlay: document.getElementById("help-overlay"),
+            closeBtn: document.getElementById("help-close"),
+            thread: document.getElementById("help-thread"),
+            form: document.getElementById("help-form"),
+            input: document.getElementById("help-input"),
+            status: document.getElementById("help-status"),
+            suggestionButtons: document.querySelectorAll("#help-modal [data-prompt]"),
+            endpoint: "/api/coach",
+            greeting: "Hi, I'm Journal Buddy—your on-page helper. How can I support you today?",
+            systemPrompt: `
+You are Journal Buddy, a holistic wellness guide embedded inside JournalJogAI.
+Always respond in two or three warm sentences. Never mention JSON, commands, or "::action::" in the visible text.
+You may toggle these fields when asked: mic_enabled, tasks_enabled, water_enabled, water_goal_liters.
+When a change is required, append a NEW LINE containing only ::action:: followed by valid JSON such as {"category":"feature","field":"tasks_enabled","value":false}.`,
+        });
 
         const drawer = document.getElementById("site-drawer");
         const hamburgerBtn = document.getElementById("hamburger-btn");

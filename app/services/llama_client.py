@@ -37,6 +37,15 @@ class LlamaClient:
         response.raise_for_status()
         return self._extract_message(response.json())
 
+    def chat_with_model(self, override_model: str, messages: List[Dict[str, str]]) -> str:
+        response = requests.post(
+            f"{self.base_url}/api/chat",
+            json={"model": override_model, "messages": messages, "stream": False},
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return self._extract_message(response.json())
+
     def insights(self, journal_text: str) -> InsightPayload:
         system_prompt = (
             "You are Journal Buddy, a reflective companion speaking as if the entry describes a past event. "

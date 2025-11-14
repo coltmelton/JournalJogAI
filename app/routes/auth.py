@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for, jsonify
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
@@ -154,3 +154,82 @@ def settings_update_profile() -> Any:
             flash("Water goal updated.", "success")
 
     return redirect(url_for("settings"))
+
+
+@auth_bp.post("/settings/api")
+@login_required
+def settings_api() -> Any:
+    payload: Dict[str, Any] = request.get_json(silent=True) or {}
+    category = (payload.get("category") or "").strip().lower()
+    field = (payload.get("field") or "").strip()
+    value = payload.get("value")
+
+    if not category or not field:
+        return jsonify({"error": "Provide a category and field."}), 400
+
+    try:
+        if category == "feature":
+            prefs = current_user.ensure_features()
+            if field in {"mic_enabled", "tasks_enabled", "water_enabled"}:
+                state = _coerce_bool(value)
+                if state is None:
+                    return jsonify({"error": "Invalid boolean value."}), 400
+                setattr(prefs, field, state)
+                db.session.commit()
+                return jsonify({"status": "ok", "message": f"{field.replace('_', ' ').title()} set to {state}."})
+            elif field == "water_goal_liters":
+                goal = _coerce_float(value)
+                if goal is not None and goal <= 0:
+                    return jsonify({"error": "Goal must be greater than zero."}), 400
+                prefs.water_goal_liters = goal
+                db.session.commit()
+                return jsonify({"status": "ok", "message": "Water goal updated."})
+            else:
+                return jsonify({"error": f"Unsupported feature field '{field}'."}), 400
+        elif category == "profile":
+            profile = current_user.ensure_profile()
+            if field in {"location", "occupation", "notes", "pronouns", "gender"}:
+                setattr(profile, field, (value or "").strip())
+            elif field == "age":
+                if value in (None, ""):
+                    profile.age = None
+                else:
+                    profile.age = int(value)
+            elif field in {"height_cm", "weight_kg"}:
+                if value in (None, ""):
+                    setattr(profile, field, None)
+                else:
+                    setattr(profile, field, float(value))
+            else:
+                return jsonify({"error": f"Unsupported profile field '{field}'."}), 400
+            db.session.commit()
+            return jsonify({"status": "ok", "message": f"{field.replace('_', ' ').title()} updated."})
+        else:
+            return jsonify({"error": f"Unsupported category '{category}'."}), 400
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid value provided."}), 400
+
+
+def _coerce_bool(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"1", "true", "yes", "on"}:
+            return True
+        if lowered in {"0", "false", "no", "off"}:
+            return False
+    return None
+
+
+def _coerce_float(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, (float, int)):
+        return float(value)
+    if isinstance(value, str):
+        normalized = value.replace(",", ".").strip()
+        if not normalized:
+            return None
+        return float(normalized)
+    return None
