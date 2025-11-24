@@ -10,13 +10,14 @@
     }
 
     .entry-preview {
-        background: #1b2d24;
+        background: rgba(20, 36, 32, 0.5);
         border-radius: 18px;
         padding: 18px 22px;
         box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         cursor: pointer;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        backdrop-filter: blur(12px);
     }
 
     .entry-preview:hover {
@@ -56,10 +57,12 @@
         width: 90vw;
         max-height: 90vh;
         overflow-y: auto;
-        background: #1b2d24;
+        background: rgba(14, 28, 25, 0.6);
         border-radius: 24px;
         padding: 32px;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(14px);
     }
 
     .entry-modal-content h2 {
@@ -83,10 +86,43 @@
         white-space: pre-wrap;
         line-height: 1.7;
         color: #f2fdf6;
-        background: #15251d;
+        background: rgba(10, 20, 18, 0.6);
         padding: 16px;
         border-radius: 16px;
         font-size: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+    }
+
+    .entry-modal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+    }
+
+    .entry-modal-actions button {
+        border: 1px solid rgba(126, 208, 164, 0.35);
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        background: rgba(126, 208, 164, 0.18);
+        color: #7ed0a4;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .entry-modal-status {
+        margin: 8px 0 0;
+        font-size: 0.9rem;
+        color: #8fb29f;
+        min-height: 1.2em;
+    }
+
+    .entry-modal-status.error {
+        color: #f79ca7;
     }
 
     .close-modal {
@@ -95,59 +131,14 @@
         padding: 10px 18px;
         font-size: 0.95rem;
         font-weight: 600;
-        background: #7ed0a4;
+        background: linear-gradient(120deg, #7ed0a4, #4ebd8a);
         color: #0d1f17;
         cursor: pointer;
         margin-top: 16px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
-    body.light-mode .entry-preview {
-        background: #ffffff;
-        border-color: rgba(15, 33, 27, 0.08);
-        box-shadow: 0 12px 30px rgba(15, 33, 27, 0.12);
-    }
-
-    body.light-mode .entry-preview h2 {
-        color: #133c27;
-    }
-
-    body.light-mode .entry-preview h3 {
-        color: #536e61;
-    }
-
-    body.light-mode .entry-modal {
-        background: rgba(255, 255, 255, 0.85);
-    }
-
-    body.light-mode .entry-modal-content {
-        background: #ffffff;
-        color: #0f2919;
-        box-shadow: 0 20px 50px rgba(15, 33, 27, 0.15);
-    }
-
-    body.light-mode .entry-modal-content h2 {
-        color: #123924;
-    }
-
-    body.light-mode .entry-modal-content h3 {
-        color: #456654;
-    }
-
-    body.light-mode .entry-modal-content p {
-        color: #355440;
-    }
-
-    body.light-mode .entry-modal-content pre {
-        background: #f3fbf6;
-        color: #123924;
-        border: 1px solid rgba(15, 33, 27, 0.08);
-    }
-
-    body.light-mode .close-modal {
-        background: linear-gradient(120deg, #28a966, #62d293);
-        color: #ffffff;
-        box-shadow: 0 6px 16px rgba(40, 169, 102, 0.25);
-    }
+    /* Dark glass only */
 {% endblock %}
 
 {% block content %}
@@ -180,6 +171,11 @@
                 <h3 style="margin-top:24px;">Summary</h3>
                 <p id="modal-summary"></p>
             </div>
+            <div class="entry-modal-actions">
+                <button type="button" id="entry-polish-btn">Fix grammar &amp; spelling</button>
+                <button type="button" id="entry-summarize-btn">Summarize entry</button>
+            </div>
+            <p class="entry-modal-status" id="entry-modal-status"></p>
             <button type="button" class="close-modal" id="close-modal-btn">Close</button>
         </div>
     </div>
@@ -194,30 +190,144 @@
         const modalSummaryWrapper = document.getElementById("modal-summary-wrapper");
         const modalContent = document.getElementById("modal-content");
         const closeModalBtn = document.getElementById("close-modal-btn");
+        const polishBtn = document.getElementById("entry-polish-btn");
+        const summarizeBtn = document.getElementById("entry-summarize-btn");
+        const modalStatus = document.getElementById("entry-modal-status");
+        let activeEntryCard = null;
+        let activeEntryData = null;
+
+        const setModalStatus = (message = "", isError = false) => {
+            if (!modalStatus) return;
+            modalStatus.textContent = message;
+            modalStatus.classList.toggle("error", !!isError);
+        };
+
+        const persistActiveEntryData = () => {
+            if (activeEntryCard && activeEntryData) {
+                activeEntryCard.dataset.entry = JSON.stringify(activeEntryData);
+            }
+        };
+
+        const renderSummary = () => {
+            if (!modalSummaryWrapper) return;
+            if (activeEntryData && activeEntryData.summary) {
+                modalSummaryWrapper.style.display = "block";
+                modalSummary.textContent = activeEntryData.summary;
+            } else {
+                modalSummaryWrapper.style.display = "none";
+                modalSummary.textContent = "";
+            }
+        };
+
+        const renderModalContent = () => {
+            if (!activeEntryData) return;
+            modalTitle.textContent = activeEntryData.title;
+            modalDate.textContent = activeEntryData.date;
+            modalContent.textContent = activeEntryData.content;
+            renderSummary();
+        };
+
+        const resetActionButtons = () => {
+            if (polishBtn) {
+                polishBtn.disabled = false;
+                polishBtn.textContent = "Fix grammar & spelling";
+            }
+            if (summarizeBtn) {
+                summarizeBtn.disabled = false;
+                summarizeBtn.textContent = "Summarize entry";
+            }
+        };
+
+        const openModalWithEntry = (data, card) => {
+            activeEntryCard = card;
+            activeEntryData = data;
+            if (modal) {
+                modal.dataset.entryId = data.id;
+            }
+            resetActionButtons();
+            setModalStatus("");
+            renderModalContent();
+            modal.classList.add("active");
+        };
 
         document.querySelectorAll(".entry-preview").forEach((card) => {
-            card.addEventListener("click", async () => {
-                const data = JSON.parse(card.dataset.entry);
-                modalTitle.textContent = data.title;
-                modalDate.textContent = data.date;
-                modalContent.textContent = data.content;
-                if (data.summary) {
-                    modalSummaryWrapper.style.display = "block";
-                    modalSummary.textContent = data.summary;
-                } else {
-                    modalSummaryWrapper.style.display = "none";
-                    modalSummary.textContent = "";
+            card.addEventListener("click", () => {
+                try {
+                    const data = JSON.parse(card.dataset.entry);
+                    openModalWithEntry(data, card);
+                } catch (error) {
+                    console.error("Failed to open entry", error);
                 }
-
-                modal.classList.add("active");
             });
         });
 
-        const closeModal = () => modal.classList.remove("active");
+        const closeModal = () => {
+            modal.classList.remove("active");
+            if (modal.dataset) {
+                delete modal.dataset.entryId;
+            }
+            activeEntryCard = null;
+            activeEntryData = null;
+            setModalStatus("");
+        };
         closeModalBtn.addEventListener("click", closeModal);
         modal.addEventListener("click", (event) => {
             if (event.target === modal) {
                 closeModal();
+            }
+        });
+
+        polishBtn?.addEventListener("click", async () => {
+            if (!modal.dataset.entryId || !activeEntryData) return;
+            const entryId = modal.dataset.entryId;
+            const originalLabel = polishBtn.textContent;
+            polishBtn.disabled = true;
+            polishBtn.textContent = "Polishing...";
+            setModalStatus("Polishing entry...");
+            try {
+                const response = await fetch(`/journal/entries/${entryId}/polish`, {
+                    method: "POST",
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to polish entry.");
+                }
+                activeEntryData.content = (payload.content || "").trim() || activeEntryData.content;
+                activeEntryData.summary = "";
+                persistActiveEntryData();
+                renderModalContent();
+                setModalStatus("Entry polished. Summary cleared so you can regenerate it.");
+            } catch (error) {
+                setModalStatus(error.message || "Unable to polish entry.", true);
+            } finally {
+                polishBtn.disabled = false;
+                polishBtn.textContent = originalLabel || "Fix grammar & spelling";
+            }
+        });
+
+        summarizeBtn?.addEventListener("click", async () => {
+            if (!modal.dataset.entryId || !activeEntryData) return;
+            const entryId = modal.dataset.entryId;
+            const originalLabel = summarizeBtn.textContent;
+            summarizeBtn.disabled = true;
+            summarizeBtn.textContent = "Summarizing...";
+            setModalStatus("Summarizing entry...");
+            try {
+                const response = await fetch(`/journal/summary/${entryId}?refresh=1`);
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload.error || "Unable to summarize entry.");
+                }
+                activeEntryData.summary = payload.summary || "";
+                activeEntryData.title = payload.title || activeEntryData.title;
+                persistActiveEntryData();
+                renderModalContent();
+                setModalStatus("Summary updated.");
+            } catch (error) {
+                setModalStatus(error.message || "Unable to summarize entry.", true);
+            } finally {
+                summarizeBtn.disabled = false;
+                summarizeBtn.textContent = originalLabel || "Summarize entry";
             }
         });
     </script>

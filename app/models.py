@@ -99,6 +99,7 @@ class UserFeaturePreference(db.Model):
     tasks_enabled = db.Column(db.Boolean, default=True, nullable=False)
     water_enabled = db.Column(db.Boolean, default=True, nullable=False)
     water_goal_liters = db.Column(db.Float, nullable=True)
+    background_key = db.Column(db.String(50), default="trees", nullable=False)
 
     user = db.relationship("User", back_populates="feature_settings")
 

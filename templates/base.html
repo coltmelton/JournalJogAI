@@ -5,22 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}JournalJogAI{% endblock %}</title>
     <style>
+        {% set bg_key = feature_prefs.background_key if feature_prefs else 'trees' %}
+        {% set background_image = '38587.jpg' if bg_key == 'mountain' else '30082.jpg' %}
+
         :root {
             font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-            background-color: #0f1c17;
+            background-color: #0a1416;
             color: #f7f4ed;
         }
 
         body {
             margin: 0;
-            background: #0f1c17;
+            background: url("{{ url_for('static', filename=background_image) }}") center / cover fixed no-repeat;
+            background-color: #0a1416;
             color: #f7f4ed;
             transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        body.light-mode {
-            background: #f5fbf7;
-            color: #0c1f15;
         }
 
         .app-shell {
@@ -34,40 +33,46 @@
             align-items: center;
             justify-content: space-between;
             padding: 16px 28px;
-            background: #182a22;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(18, 35, 31, 0.35);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             position: sticky;
             top: 0;
             z-index: 20;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(16px) saturate(120%);
             transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
         }
 
-        body.light-mode .top-bar {
-            background: #eff8f1;
-            border-bottom: 1px solid rgba(10, 35, 24, 0.15);
-            box-shadow: 0 10px 30px rgba(15, 33, 27, 0.1);
+        .nav-pod {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(14px) saturate(120%);
         }
 
         .brand {
             font-size: 1.2rem;
             font-weight: 600;
-            color: #96d7b2;
+            color: #b0f5d4;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             transition: color 0.3s;
-        }
-
-        body.light-mode .brand {
-            color: #1c7b4e;
         }
 
         .hamburger {
             width: 42px;
             height: 42px;
             border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            background: #1f352a;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -75,6 +80,9 @@
             padding: 8px;
             cursor: pointer;
             transition: box-shadow 0.2s ease, background 0.3s ease, border-color 0.3s ease;
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
         }
 
         .hamburger span {
@@ -85,17 +93,18 @@
             transition: background 0.3s ease;
         }
 
-        body.light-mode .hamburger {
-            background: #f3fcf5;
-            border: 1px solid rgba(15, 33, 27, 0.15);
-        }
-
-        body.light-mode .hamburger span {
-            background: #0f2118;
+        .hamburger::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.16), transparent 60%);
+            opacity: 0.8;
+            pointer-events: none;
         }
 
         .hamburger:hover {
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.14);
         }
 
         .drawer {
@@ -123,7 +132,7 @@
 
         .drawer-panel {
             width: min(280px, 78vw);
-            background: #12221c;
+            background: rgba(14, 28, 25, 0.55);
             box-shadow: 4px 0 30px rgba(0, 0, 0, 0.4);
             transform: translateX(-100%);
             transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
@@ -132,12 +141,8 @@
             flex-direction: column;
             gap: 24px;
             color: #e7f2eb;
-        }
-
-        body.light-mode .drawer-panel {
-            background: #ffffff;
-            color: #103121;
-            box-shadow: 4px 0 30px rgba(15, 33, 27, 0.12);
+            backdrop-filter: blur(14px) saturate(120%);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .drawer.open .drawer-panel {
@@ -177,93 +182,12 @@
             flex: 1;
             padding: 32px;
             transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        body.light-mode .page-content {
-            background: #f5fbf7;
-            color: #0c1f15;
-        }
-
-        .theme-toggle {
-            border: none;
             background: transparent;
-            color: inherit;
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 0;
-            cursor: pointer;
         }
 
-        .theme-toggle .theme-slider {
-            width: 64px;
-            height: 28px;
-            border-radius: 999px;
-            position: relative;
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            transition: border-color 0.3s ease, background-image 0.3s ease;
-            background-image: url("{{ url_for('static', filename='img/night-sky.jpg') }}");
-            background-size: cover;
-            background-position: center;
-        }
-
-        .theme-toggle .theme-slider::before {
-            content: "";
-            position: absolute;
-            inset: 4px;
-            border-radius: 999px;
-            background: rgba(0, 0, 0, 0.3);
-            opacity: 0.4;
-        }
-
-        .theme-toggle .theme-slider::after {
-            content: "";
-            position: absolute;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            top: 2px;
-            left: 2px;
-            transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
-            background:
-                radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 55%),
-                radial-gradient(circle at 35% 60%, rgba(180, 186, 205, 0.6) 0%, rgba(180, 186, 205, 0) 45%),
-                radial-gradient(circle at 55% 75%, rgba(210, 214, 224, 0.7) 0%, rgba(210, 214, 224, 0) 40%);
-            background-color: #d9dceb;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
-        }
-
-        .theme-toggle[data-theme="dark"] .theme-slider {
-            border-color: rgba(255, 255, 255, 0.35);
-            background-image: url("{{ url_for('static', filename='img/night-sky.jpg') }}");
-        }
-
-        .theme-toggle[data-theme="dark"] .theme-slider::before {
-            background: rgba(0, 0, 0, 0.35);
-        }
-
-        .theme-toggle[data-theme="dark"] .theme-slider::after {
-            transform: translateX(0);
-        }
-
-        .theme-toggle[data-theme="light"] .theme-slider {
-            border-color: rgba(15, 33, 27, 0.15);
-            background-image: url("{{ url_for('static', filename='img/clouds.png') }}");
-        }
-
-        .theme-toggle[data-theme="light"] .theme-slider::before {
-            background: rgba(255, 255, 255, 0.65);
-            opacity: 0.45;
-        }
-
-        .theme-toggle[data-theme="light"] .theme-slider::after {
-            transform: translateX(34px);
-            background: radial-gradient(circle at 25% 25%, #fff9c8 0%, #ffd873 60%, #f9b63b 100%);
-            box-shadow: 0 4px 12px rgba(244, 179, 51, 0.35);
-        }
-
-        .assistant-toggle {
+                .assistant-toggle {
             border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(28, 50, 40, 0.85);
+            background: rgba(255, 255, 255, 0.08);
             color: #fdfefc;
             border-radius: 999px;
             padding: 6px 18px;
@@ -275,11 +199,15 @@
             font-size: 0.95rem;
             letter-spacing: 0.02em;
             transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            position: relative;
+            overflow: hidden;
         }
 
         .assistant-toggle:hover {
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-            background: rgba(28, 50, 40, 0.95);
+            background: rgba(255, 255, 255, 0.14);
         }
 
         .assistant-toggle .assistant-icon {
@@ -287,10 +215,57 @@
             line-height: 1;
         }
 
-        body.light-mode .assistant-toggle {
-            background: rgba(231, 246, 238, 0.95);
-            border-color: rgba(15, 33, 27, 0.12);
-            color: #1c4d34;
+        /* Global liquid-glass button feel */
+        button,
+        .assistant-toggle,
+        .hamburger,
+        #profile-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+
+        button::after,
+        .assistant-toggle::after,
+        .hamburger::after,
+        #profile-btn::after {
+            content: "";
+            position: absolute;
+            top: -120%;
+            left: -40%;
+            width: 180%;
+            height: 240%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.22), transparent 50%);
+            opacity: 0;
+            transform: rotate(12deg);
+            transition: opacity 0.35s ease, transform 0.4s ease;
+            pointer-events: none;
+        }
+
+        button:hover,
+        .assistant-toggle:hover,
+        .hamburger:hover,
+        #profile-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+            filter: saturate(115%);
+        }
+
+        button:hover::after,
+        .assistant-toggle:hover::after,
+        .hamburger:hover::after,
+        #profile-btn:hover::after {
+            opacity: 0.55;
+            transform: translateX(20%) rotate(12deg);
+        }
+
+        button:active,
+        .assistant-toggle:active,
+        .hamburger:active,
+        #profile-btn:active {
+            transform: scale(0.985);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+            filter: saturate(125%);
         }
 
         .assistant-modal {
@@ -625,49 +600,74 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: #1f352a;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.24);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #7ed0a4;
+            color: #f7fdfc;
             text-decoration: none;
             font-size: 1.2rem;
             cursor: pointer;
-            transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+            transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            position: relative;
+            overflow: hidden;
         }
 
-        body.light-mode #profile-btn {
-            background: #ffffff;
-            border: 1px solid rgba(15, 33, 27, 0.1);
-            color: #1c7b4e;
+        #profile-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+        }
+
+        #profile-btn::before {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.4), transparent 55%);
+            opacity: 0.9;
+        }
+
+        #profile-btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            box-shadow:
+                inset 1px 1px 0 rgba(255, 255, 255, 0.35),
+                inset 0 0 14px rgba(255, 255, 255, 0.18);
+        }
+
+        .profile-initial {
+            position: relative;
+            z-index: 2;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #e7fff6;
+            text-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.35),
+                0 0 8px rgba(160, 255, 224, 0.4);
         }
 
         #profile-dropdown {
             transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
-        }
-
-        body.light-mode #profile-dropdown {
-            background: #ffffff;
-            border: 1px solid rgba(15, 33, 27, 0.12);
-            color: #0f2818;
-            box-shadow: 0 18px 40px rgba(15, 33, 27, 0.12);
+            backdrop-filter: blur(12px);
+            background: rgba(14, 28, 25, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
 
         .flash-message {
-            background: rgba(126, 208, 164, 0.15);
-            border: 1px solid rgba(126, 208, 164, 0.4);
+            background: rgba(126, 208, 164, 0.12);
+            border: 1px solid rgba(126, 208, 164, 0.3);
             color: #e8f0ea;
             padding: 12px 16px;
             border-radius: 12px;
             margin-bottom: 8px;
             transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        body.light-mode .flash-message {
-            background: rgba(25, 120, 65, 0.08);
-            border-color: rgba(25, 120, 65, 0.25);
-            color: #0f2819;
+            backdrop-filter: blur(8px);
         }
 
         @media (max-width: 768px) {
@@ -701,8 +701,10 @@
                 </button>
                 {% if current_user.is_authenticated %}
                     <button id="profile-btn" aria-label="Profile menu">
-                                👤
-                            </button>
+                        <span class="profile-initial">
+                            {{ (current_user.name or current_user.email.split('@')[0])[:2]|upper }}
+                        </span>
+                    </button>
                     <div id="profile-dropdown" style="position:absolute;top:54px;right:0;background:#12221c;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;display:none;min-width:220px;box-shadow:0 18px 40px rgba(0,0,0,0.4);">
                         <div style="margin-bottom:10px;">
                             <div style="font-weight:600;">{{ current_user.name or current_user.email.split('@')[0] }}</div>
@@ -775,45 +777,20 @@
         const THEME_KEY = "journaljog-theme";
         const themeToggleBtn = document.getElementById("theme-toggle");
 
-        const applyTheme = (mode, persist = true) => {
-            const isLight = mode === "light";
-            document.body.classList.toggle("light-mode", isLight);
-            themeToggleBtn?.setAttribute("data-theme", isLight ? "light" : "dark");
-            if (persist) {
-                localStorage.setItem(THEME_KEY, mode);
-            } else {
-                localStorage.removeItem(THEME_KEY);
+        const applyTheme = () => {
+            document.body.classList.remove("light-mode");
+            if (themeToggleBtn) {
+                themeToggleBtn.setAttribute("data-theme", "dark");
+                themeToggleBtn.style.display = "none";
             }
+            localStorage.setItem(THEME_KEY, "dark");
         };
 
         const initTheme = () => {
-            const stored = localStorage.getItem(THEME_KEY);
-            if (stored) {
-                applyTheme(stored);
-            } else if (window.matchMedia) {
-                const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-                applyTheme(prefersLight ? "light" : "dark", false);
-            } else {
-                applyTheme("dark");
-            }
+            applyTheme();
         };
 
         initTheme();
-
-        themeToggleBtn?.addEventListener("click", () => {
-            const nextMode = document.body.classList.contains("light-mode") ? "dark" : "light";
-            applyTheme(nextMode);
-        });
-
-        if (window.matchMedia) {
-            window
-                .matchMedia("(prefers-color-scheme: light)")
-                .addEventListener("change", (event) => {
-                    if (!localStorage.getItem(THEME_KEY)) {
-                        applyTheme(event.matches ? "light" : "dark", false);
-                    }
-                });
-        }
 
         const extractAssistantAction = (text) => {
             const match = text.match(/::action::({[\s\S]+})/i);

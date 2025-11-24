@@ -6,18 +6,22 @@
     .analytics-wrapper {
         max-width: 900px;
         margin: 0 auto;
-        background: #1b2d24;
+        background: rgba(20, 36, 32, 0.45);
         border-radius: 26px;
         padding: 36px;
-        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
         color: #f7f4ed;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(14px) saturate(125%);
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
     }
 
     .analytics-header {
         display: flex;
         flex-direction: column;
         gap: 12px;
-        margin-bottom: 24px;
     }
 
     .analytics-controls {
@@ -34,18 +38,18 @@
 
     .analytics-controls select {
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: #122019;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
         color: #f7f4ed;
         padding: 10px 14px;
         font-size: 0.95rem;
+        backdrop-filter: blur(10px);
     }
 
     .analytics-section {
         display: flex;
         flex-direction: column;
         gap: 12px;
-        margin-bottom: 32px;
     }
 
     .analytics-subheader {
@@ -62,13 +66,15 @@
     }
 
     .chart-card {
-        background: #122019;
+        background: rgba(16, 28, 26, 0.5);
         border-radius: 20px;
         padding: 24px;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         min-height: 360px;
         height: 360px;
         position: relative;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(14px);
     }
 
     .analytics-empty {
@@ -100,33 +106,45 @@
         color: #7ed0a4;
     }
 
-    body.light-mode .analytics-wrapper {
-        background: #ffffff;
-        color: #0f2a1a;
-        box-shadow: 0 30px 80px rgba(15, 33, 27, 0.12);
+
+    .heatmap-days {
+        display: grid;
+        grid-template-rows: repeat(7, var(--heat-cell));
+        gap: var(--heat-gap);
+        font-size: 0.68rem;
+        color: #b7cfc4;
+        align-items: center;
     }
 
-    body.light-mode .chart-card {
-        background: #f7fbf7;
-        border-color: rgba(15, 33, 27, 0.08);
+    .heatmap-days span {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: var(--heat-cell);
     }
 
-    body.light-mode .analytics-controls select {
-        background: #ffffff;
-        border-color: rgba(15, 33, 27, 0.15);
-        color: #0f2a1a;
+    .heatmap-months {
+        display: grid;
+        grid-template-columns: repeat(var(--heat-weeks), var(--heat-cell));
+        gap: var(--heat-gap);
+        font-size: 0.72rem;
+        color: #b7cfc4;
     }
 
-    body.light-mode .analytics-empty {
-        color: #4a6c59;
+    .heatmap-scroller {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        width: 100%;
     }
 
-    body.light-mode .analytics-summary {
-        color: #315542;
-    }
-
-    body.light-mode .mood-summary {
-        color: #315542;
+    .heatmap-body {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        width: max-content;
     }
 {% endblock %}
 
@@ -175,33 +193,34 @@
             <div class="analytics-subheader">
                 <h2>Hydration Tracker</h2>
                 <div class="analytics-controls">
-                <label>
-                    View:
-                    <select id="analytics-mode">
-                        <option value="day">Today</option>
-                        <option value="week">This Week</option>
-                    </select>
-                </label>
-                <label>
-                    Date:
-                    <select id="analytics-date" {% if not available_dates %}disabled{% endif %}>
-                        {% for iso_date in available_dates %}
-                            <option value="{{ iso_date }}">{{ iso_date }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
+                    <label>
+                        View:
+                        <select id="analytics-mode">
+                            <option value="day">Today</option>
+                            <option value="week">This Week</option>
+                        </select>
+                    </label>
+                    <label>
+                        Date:
+                        <select id="analytics-date" {% if not available_dates %}disabled{% endif %}>
+                            {% for iso_date in available_dates %}
+                                <option value="{{ iso_date }}">{{ iso_date }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
                 </div>
             </div>
             <div class="chart-card">
-            {% if available_dates %}
-                <canvas id="water-chart"></canvas>
-                <div class="analytics-empty" id="analytics-empty" hidden>No hydration data for this range.</div>
-                <div class="analytics-summary" id="analytics-summary" hidden></div>
-            {% else %}
-                <div class="analytics-empty">Log some water entries to unlock historical analytics.</div>
-            {% endif %}
+                {% if available_dates %}
+                    <canvas id="water-chart"></canvas>
+                    <div class="analytics-empty" id="analytics-empty" hidden>No hydration data for this range.</div>
+                    <div class="analytics-summary" id="analytics-summary" hidden></div>
+                {% else %}
+                    <div class="analytics-empty">Log some water entries to unlock historical analytics.</div>
+                {% endif %}
+            </div>
         </div>
-        </div>
+
     </div>
 {% endblock %}
 
@@ -418,11 +437,11 @@
             summaryEl.hidden = false;
             const parts = [
                 `<span><strong>Total:</strong> ${payload.total_display || "0 mL"}</span>`,
-                `<span><strong>Goal:</strong> ${payload.goal_display || "—"}</span>`,
+                `<span><strong>Goal:</strong> ${payload.goal_display || "–"}</span>`,
             ];
             if (payload.mode === "day") {
                 parts.push(
-                    `<span><strong>Remaining:</strong> ${payload.remaining_display || "—"}</span>`
+                    `<span><strong>Remaining:</strong> ${payload.remaining_display || "–"}</span>`
                 );
             }
             summaryEl.innerHTML = parts.join("");
@@ -463,5 +482,9 @@
             modeSelect.addEventListener("change", fetchAnalytics);
             dateSelect.addEventListener("change", fetchAnalytics);
         }
+    </script>
+
+    <script>
+        const cal = new CalHeatmap();
     </script>
 {% endblock %}

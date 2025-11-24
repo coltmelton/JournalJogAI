@@ -4,15 +4,12 @@
     .settings-wrapper {
         max-width: 760px;
         margin: 0 auto;
-        background: #1b2d24;
+        background: rgba(20, 36, 32, 0.55);
         border-radius: 24px;
         padding: 40px;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-    }
-
-    body.light-mode .settings-wrapper {
-        background: #ffffff;
-        box-shadow: 0 20px 50px rgba(15, 33, 27, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(14px);
     }
 
     .settings-wrapper h1 {
@@ -21,18 +18,10 @@
         color: #eaf4ec;
     }
 
-    body.light-mode .settings-wrapper h1 {
-        color: #123924;
-    }
-
     .settings-section {
         border-top: 1px solid rgba(255, 255, 255, 0.06);
         padding-top: 20px;
         margin-top: 20px;
-    }
-
-    body.light-mode .settings-section {
-        border-color: rgba(15, 33, 27, 0.08);
     }
 
     .settings-section:first-of-type {
@@ -47,17 +36,9 @@
         color: #96d7b2;
     }
 
-    body.light-mode .settings-section h2 {
-        color: #1f6d44;
-    }
-
     .settings-section p {
         margin: 0 0 12px;
         color: #b4cabf;
-    }
-
-    body.light-mode .settings-section p {
-        color: #4a6656;
     }
 
     .settings-section input {
@@ -70,12 +51,6 @@
         color: #f7f4ed;
     }
 
-    body.light-mode .settings-section input {
-        background: #ffffff;
-        border-color: rgba(15, 33, 27, 0.15);
-        color: #0f2919;
-    }
-
     .settings-section button {
         border: none;
         border-radius: 999px;
@@ -85,11 +60,8 @@
         background: #7ed0a4;
         color: #0d1f17;
         cursor: pointer;
-    }
-
-    body.light-mode .settings-section button {
-        background: linear-gradient(120deg, #28a966, #62d293);
-        color: #ffffff;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(10px);
     }
 
     .feature-row {
@@ -99,10 +71,6 @@
         gap: 18px;
         padding: 14px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    body.light-mode .feature-row {
-        border-color: rgba(15, 33, 27, 0.08);
     }
 
     .feature-row:last-child {
@@ -115,17 +83,9 @@
         color: #e4f3ea;
     }
 
-    body.light-mode .feature-row strong {
-        color: #123924;
-    }
-
     .feature-row span {
         color: #9fb6ac;
         font-size: 0.9rem;
-    }
-
-    body.light-mode .feature-row span {
-        color: #4b6656;
     }
 
     .feature-row form {
@@ -442,6 +402,23 @@
                     <p class="advanced-hint">Leave the field empty to let Journal Buddy calculate a goal from your profile.</p>
                 </form>
             </div>
+    </div>
+
+        <div class="settings-section">
+            <h2>Background</h2>
+            <p>Select the backdrop for your Journal Studio.</p>
+            <form method="post" action="{{ url_for('auth.settings_update_profile') }}" style="display:flex;flex-direction:column;gap:10px;max-width:320px;">
+                <input type="hidden" name="action" value="feature" />
+                <input type="hidden" name="field" value="background_key" />
+                <label style="display:flex;flex-direction:column;gap:6px;">
+                    <span style="color:#b4cabf;font-size:0.95rem;">Background</span>
+                    <select name="value" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#f7f4ed;">
+                        <option value="trees" {% if feature_prefs and feature_prefs.background_key == 'trees' %}selected{% endif %}>Blissful Trees</option>
+                        <option value="mountain" {% if feature_prefs and feature_prefs.background_key == 'mountain' %}selected{% endif %}>Mountain Livery</option>
+                    </select>
+                </label>
+                <button type="submit">Save Background</button>
+            </form>
         </div>
     </div>
 {% endblock %}

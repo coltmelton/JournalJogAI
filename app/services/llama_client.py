@@ -252,6 +252,28 @@ class LlamaClient:
         summary = (data.get("summary") or "No summary available.").strip()
         return {"title": title, "summary": summary}
 
+    def polish_journal(self, text: str) -> str:
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are a careful editor who preserves the writer's tone while fixing grammar, spelling, and punctuation. "
+                    "Do not add new ideas or commentary—only return the corrected journal entry text."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    "Clean up this journal entry. Keep the same perspective and meaning.\n"
+                    f"{text}\n\n"
+                    "Return only the polished entry."
+                ),
+            },
+        ]
+
+        polished = self.chat(messages).strip()
+        return polished or text
+
     def extract_tasks(self, journal_text: str) -> List[Dict[str, str]]:
         """
         Extract actionable tasks/goals mentioned in the entry.

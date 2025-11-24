@@ -423,32 +423,69 @@ def save_entry() -> Any:
 @journal_bp.get("/entries")
 @login_required
 def list_entries() -> Any:
+    feature_prefs = current_user.ensure_features()
     entries = (
         JournalEntry.query.filter_by(user_id=current_user.id)
         .order_by(JournalEntry.entry_date.desc())
         .all()
     )
-    return render_template("journal_entries.html", entries=entries, active_page="journal_entries")
+    return render_template(
+        "journal_entries.html",
+        entries=entries,
+        active_page="journal_entries",
+        feature_prefs=feature_prefs,
+    )
 
 
 @journal_bp.get("/summary/<int:entry_id>")
 @login_required
 def fetch_summary(entry_id: int) -> Any:
     entry = JournalEntry.query.filter_by(id=entry_id, user_id=current_user.id).first_or_404()
-    if not entry.summary:
+    refresh = (request.args.get("refresh") or "").lower() in {"1", "true", "yes", "refresh"}
+    if refresh or not entry.summary:
         llama_client: LlamaClient = current_app.config["LLAMA_CLIENT"]
-        data = llama_client.summarize_journal(entry.content)
-        summary = (data.get("summary") or "").strip()
+        summary = ""
+        new_title = ""
+        try:
+            data = llama_client.summarize_journal(entry.content)
+            summary = (data.get("summary") or "").strip()
+            new_title = (data.get("title") or "").strip()
+        except Exception:
+            current_app.logger.exception("Summary request failed for entry %s", entry_id)
+            summary = ""
+            new_title = ""
+
         if not summary:
             summary = _fallback_summary(entry.content)
         entry.summary = summary
-        new_title = (data.get("title") or "").strip()
         if new_title:
             entry.title = new_title
         elif not entry.title:
             entry.title = _auto_title(entry.content, entry.entry_date)
         db.session.commit()
     return jsonify({"summary": entry.summary or _fallback_summary(entry.content), "title": entry.title})
+
+
+@journal_bp.post("/entries/<int:entry_id>/polish")
+@login_required
+def polish_entry(entry_id: int) -> Any:
+    entry = JournalEntry.query.filter_by(id=entry_id, user_id=current_user.id).first_or_404()
+    llama_client: LlamaClient = current_app.config["LLAMA_CLIENT"]
+    try:
+        polished = llama_client.polish_journal(entry.content).strip()
+    except Exception as exc:
+        current_app.logger.exception("Polish request failed.")
+        return jsonify({"error": "Unable to polish entry right now."}), 502
+
+    if not polished:
+        return jsonify({"error": "Polished text was empty."}), 500
+
+    entry.content = polished
+    entry.summary = ""
+    if not entry.title:
+        entry.title = _auto_title(entry.content, entry.entry_date)
+    db.session.commit()
+    return jsonify({"content": entry.content})
 
 
 @journal_bp.get("/tasks")
@@ -694,3 +731,86 @@ def mood_analytics() -> Any:
             "average_percent": average_percent,
         }
     )
+
+
+def _compute_streak(dates: set[date]) -> dict[str, Any]:
+    today = datetime.utcnow().date()
+    if not dates:
+        return {"streak": 0, "has_today": False, "last_date": None}
+
+    has_today = today in dates
+    start_day = today if has_today else today - timedelta(days=1)
+    if start_day not in dates:
+        return {"streak": 0, "has_today": has_today, "last_date": max(dates)}
+
+    streak = 0
+    cursor = start_day
+    while cursor in dates:
+        streak += 1
+        cursor -= timedelta(days=1)
+
+    return {"streak": streak, "has_today": has_today, "last_date": max(dates)}
+
+
+@journal_bp.get("/streak")
+@login_required
+def streak() -> Any:
+    """Return current journal streak."""
+    entry_dates = {
+        row[0]
+        for row in db.session.query(JournalEntry.entry_date)
+        .filter(JournalEntry.user_id == current_user.id)
+        .all()
+    }
+
+    journal_streak = _compute_streak(entry_dates)
+
+    return jsonify({"streak": journal_streak})
+
+
+@journal_bp.get("/consistency")
+@login_required
+def consistency_heatmap() -> Any:
+    """
+    Return a GitHub-style streak dataset for journal entries or water logs (last 365 days).
+    """
+    series = (request.args.get("series") or "journal").lower()
+    if series not in {"journal", "water"}:
+        return jsonify({"error": "Series must be 'journal' or 'water'."}), 400
+
+    today = datetime.utcnow().date()
+    start_date = today - timedelta(days=364)
+
+    if series == "journal":
+        rows = (
+            db.session.query(JournalEntry.entry_date, db.func.count(JournalEntry.id))
+            .filter(
+                JournalEntry.user_id == current_user.id,
+                JournalEntry.entry_date >= start_date,
+                JournalEntry.entry_date <= today,
+            )
+            .group_by(JournalEntry.entry_date)
+            .all()
+        )
+    else:
+        rows = (
+            db.session.query(WaterLog.entry_date, db.func.count(WaterLog.id))
+            .filter(
+                WaterLog.user_id == current_user.id,
+                WaterLog.entry_date >= start_date,
+                WaterLog.entry_date <= today,
+            )
+            .group_by(WaterLog.entry_date)
+            .all()
+        )
+
+    counts = {entry_date: count for entry_date, count in rows}
+    days = []
+    max_count = 0
+    for i in range(98):
+        day = start_date + timedelta(days=i)
+        count = int(counts.get(day, 0))
+        max_count = max(max_count, count)
+        days.append({"date": day.isoformat(), "count": count})
+
+    return jsonify({"series": series, "days": days, "max_count": max_count})

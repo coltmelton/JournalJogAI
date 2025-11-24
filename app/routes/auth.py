@@ -152,6 +152,13 @@ def settings_update_profile() -> Any:
                 prefs.water_goal_liters = None
             db.session.commit()
             flash("Water goal updated.", "success")
+        elif field == "background_key":
+            if normalized not in {"trees", "mountain"}:
+                flash("Invalid background choice.", "error")
+                return redirect(url_for("settings"))
+            prefs.background_key = normalized
+            db.session.commit()
+            flash("Background updated.", "success")
 
     return redirect(url_for("settings"))
 
@@ -184,6 +191,12 @@ def settings_api() -> Any:
                 prefs.water_goal_liters = goal
                 db.session.commit()
                 return jsonify({"status": "ok", "message": "Water goal updated."})
+            elif field == "background_key":
+                if not isinstance(value, str) or value.lower() not in {"trees", "mountain"}:
+                    return jsonify({"error": "Invalid background value."}), 400
+                prefs.background_key = value.lower()
+                db.session.commit()
+                return jsonify({"status": "ok", "message": "Background updated."})
             else:
                 return jsonify({"error": f"Unsupported feature field '{field}'."}), 400
         elif category == "profile":
