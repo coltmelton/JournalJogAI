@@ -1274,7 +1274,7 @@
         const waterLogList = document.getElementById("water-log-list");
         const defaultTaskHint = taskHint ? taskHint.dataset.default || taskHint.textContent : "";
 
-        const brainstormPrompts = [
+        const fallbackPrompts = [
             "What moment from today keeps replaying in your head? Describe it in detail.",
             "If you could freeze one feeling from this week, which would you bottle up and why?",
             "What did your younger self need to hear today?",
@@ -1283,6 +1283,7 @@
             "What surprised you recently, even if it felt ordinary at the time?",
             "Where did you feel most like yourself this week? Paint that scene."
         ];
+        let dynamicPrompt = null;
 
         const buddyExpressions = [
             { eyes: "dot", mouth: "flat" },
@@ -1298,7 +1299,7 @@
         const PROMPT_ROTATE_MS = 6000;
 
         let promptInterval = null;
-        let currentPromptIndex = Math.floor(Math.random() * brainstormPrompts.length);
+        let currentPromptIndex = Math.floor(Math.random() * fallbackPrompts.length);
         let mediaRecorder = null;
         let audioChunks = [];
         let isRecording = false;
@@ -1323,11 +1324,29 @@
 
         const STORAGE_KEY = "journaljogai_entry";
         const PLACEHOLDER_PREFIX = "Dear journal...\n\n";
+        const fetchBrainstormPrompt = async () => {
+            try {
+                const res = await fetch("/journal/brainstorm");
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Unable to refresh prompt.");
+                const text = (data.prompt || "").trim();
+                if (text) {
+                    dynamicPrompt = text;
+                    setBrainstormPrompt();
+                }
+            } catch (_) {
+                // keep fallback
+            }
+            return;
+        };
 
         const setBrainstormPrompt = () => {
             if (!journalInput) return;
-            currentPromptIndex = (currentPromptIndex + 1) % brainstormPrompts.length;
-            const prompt = brainstormPrompts[currentPromptIndex];
+            let prompt = dynamicPrompt || null;
+            if (!prompt) {
+                currentPromptIndex = (currentPromptIndex + 1) % fallbackPrompts.length;
+                prompt = fallbackPrompts[currentPromptIndex];
+            }
             journalInput.placeholder = `${PLACEHOLDER_PREFIX}${prompt}`;
         };
 
@@ -1345,7 +1364,11 @@
         const cyclePrompts = () => {
             if (!journalInput) return;
             if (promptInterval) clearInterval(promptInterval);
-            promptInterval = setInterval(animatePlaceholderSwap, PROMPT_ROTATE_MS);
+            promptInterval = setInterval(() => {
+                fetchBrainstormPrompt().finally(() => {
+                    animatePlaceholderSwap();
+                });
+            }, PROMPT_ROTATE_MS);
         };
 
         const autoResize = () => {
@@ -2095,6 +2118,9 @@
         let debounceHandle = null;
         loadLocalDraft();
         setBrainstormPrompt();
+        fetchBrainstormPrompt().finally(() => {
+            animatePlaceholderSwap();
+        });
         cyclePrompts();
         if (recordBtn) {
             initializeVoiceSupport();

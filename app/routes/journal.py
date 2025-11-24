@@ -768,6 +768,28 @@ def streak() -> Any:
     return jsonify({"streak": journal_streak})
 
 
+@journal_bp.get("/brainstorm")
+@login_required
+def brainstorm_prompt() -> Any:
+    """Return a single short journaling prompt from Llama."""
+    llama_client: LlamaClient = current_app.config["LLAMA_CLIENT"]
+    system_prompt = (
+        "You generate concise, creative journaling prompts. "
+        "Keep it under 16 words, no numbering, no quotes, no emojis."
+    )
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": "Give one fresh journaling prompt now."},
+    ]
+    try:
+        prompt = llama_client.chat(messages).strip()
+    except Exception:
+        prompt = ""
+    if not prompt:
+        prompt = "Notice one moment today that shifted your mood—why did it land that way?"
+    return jsonify({"prompt": prompt})
+
+
 @journal_bp.get("/consistency")
 @login_required
 def consistency_heatmap() -> Any:
