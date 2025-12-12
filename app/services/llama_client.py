@@ -4,6 +4,7 @@ import json
 from typing import Any, Dict, List, TypedDict
 
 import requests
+from openai import OpenAI
 
 
 class InsightPayload(TypedDict):
@@ -13,18 +14,47 @@ class InsightPayload(TypedDict):
 
 class LlamaClient:
     """
-    Thin wrapper over an Ollama-compatible HTTP API.
+    Thin wrapper over the AI provider (OpenAI Chat Completions or Ollama).
 
     This keeps networking concerns out of the Flask route so any host
     (Swift app, React Native, etc.) can call the same REST endpoint.
     """
 
-    def __init__(self, base_url: str, model: str, timeout: float = 60) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        timeout: float = 60,
+        provider: str = "ollama",
+        openai_api_key: str | None = None,
+        openai_base_url: str = "https://api.openai.com/v1",
+        openai_model: str = "gpt-4o-mini",
+        openai_org: str | None = None,
+        openai_project: str | None = None,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
+        self.provider = (provider or "ollama").lower()
+        self.openai_model = openai_model
+        self._openai_client = None
+        if self.provider == "openai":
+            self._openai_client = OpenAI(
+                api_key=openai_api_key,
+                base_url=openai_base_url,
+                organization=openai_org,
+                project=openai_project,
+            )
 
     def chat(self, messages: List[Dict[str, str]]) -> str:
+        if self.provider == "openai" and self._openai_client:
+            completion = self._openai_client.chat.completions.create(
+                model=self.openai_model,
+                messages=messages,
+                timeout=self.timeout,
+            )
+            return (completion.choices[0].message.content or "").strip()
+
         response = requests.post(
             f"{self.base_url}/api/chat",
             json={"model": self.model, "messages": messages, "stream": False},
@@ -38,6 +68,14 @@ class LlamaClient:
         return self._extract_message(response.json())
 
     def chat_with_model(self, override_model: str, messages: List[Dict[str, str]]) -> str:
+        if self.provider == "openai" and self._openai_client:
+            completion = self._openai_client.chat.completions.create(
+                model=override_model,
+                messages=messages,
+                timeout=self.timeout,
+            )
+            return (completion.choices[0].message.content or "").strip()
+
         response = requests.post(
             f"{self.base_url}/api/chat",
             json={"model": override_model, "messages": messages, "stream": False},

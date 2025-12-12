@@ -32,10 +32,19 @@ def create_app() -> Flask:
     app.config["SQLALCHEMY_DATABASE_URI"] = settings.database_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["APP_SETTINGS"] = settings
+    default_model = (
+        settings.openai_model if settings.llm_provider == "openai" else settings.llama_model
+    )
     app.config["LLAMA_CLIENT"] = LlamaClient(
         base_url=settings.llama_api_base,
-        model=settings.llama_model,
+        model=default_model,
         timeout=settings.llama_timeout,
+        provider=settings.llm_provider,
+        openai_api_key=settings.openai_api_key,
+        openai_base_url=settings.openai_base_url,
+        openai_model=settings.openai_model,
+        openai_org=settings.openai_org,
+        openai_project=settings.openai_project,
     )
     db.init_app(app)
     login_manager.init_app(app)
@@ -43,10 +52,19 @@ def create_app() -> Flask:
     speech_client = None
     if settings.stt_enabled:
         try:
-            speech_client = SpeechClient(
-                model_size=settings.stt_model_size,
-                model_dir=settings.stt_model_dir,
-            )
+            if settings.stt_provider == "openai":
+                speech_client = SpeechClient(
+                    provider="openai",
+                    openai_api_key=settings.openai_api_key,
+                    openai_base_url=settings.openai_base_url,
+                    openai_model=settings.stt_openai_model,
+                )
+            else:
+                speech_client = SpeechClient(
+                    provider="local",
+                    model_size=settings.stt_model_size,
+                    model_dir=settings.stt_model_dir,
+                )
         except Exception as exc:  # pragma: no cover - logged for visibility
             app.logger.warning("Speech client not initialized: %s", exc)
     app.config["SPEECH_CLIENT"] = speech_client

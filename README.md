@@ -1,11 +1,13 @@
 # JournalJogAI
 
-Modular journaling backend that wraps a Flask API layer around an Ollama-powered Llama model. The project now follows a service/blueprint architecture so any client (SwiftUI, React Native, Flutter, web, etc.) can hit the same `POST /api/chat` endpoint without depending on the bundled demo UI.
+Modular journaling backend that wraps a Flask API layer around an LLM. By default it now calls the OpenAI Chat Completions API (GPT-4o-mini) but you can flip back to a local Ollama model via an env flag. Any client (SwiftUI, React Native, Flutter, web, etc.) can hit the same `POST /api/chat` endpoint without depending on the bundled demo UI.
 
 ## Prerequisites
 
-1. **Install Ollama** from [https://ollama.com/](https://ollama.com/) (Windows, macOS, and Linux supported).
-2. Pull a Llama model, e.g. `ollama pull llama3.2`. Keep the Ollama service running (`ollama serve`) so it listens on `http://localhost:11434`. If your Ollama build is older and lacks `/api/chat`, the backend automatically falls back to `/api/generate`.
+Pick one (or enable both for local fallback):
+
+1. **OpenAI API key** – create a key in the OpenAI dashboard. Default model is `gpt-4o-mini`; set `OPENAI_MODEL` if you want `gpt-4o`.
+2. **(Optional) Ollama** from [https://ollama.com/](https://ollama.com/) if you want to run locally. Pull a model, e.g. `ollama pull llama3.2`, and keep `ollama serve` running on `http://localhost:11434`.
 
 ## Setup
 
@@ -15,33 +17,36 @@ Modular journaling backend that wraps a Flask API layer around an Ollama-powered
    pip install -r requirements.txt
    ```
 3. Copy `.env.example` to `.env` (or edit the existing placeholder) and set:
-   - `LLAMA_API_BASE` - Ollama endpoint (defaults to `http://localhost:11434`).
-   - `LLAMA_MODEL` - model to chat with (defaults to `llama3.2`; change to any model you've pulled).
-   - `LLAMA_TIMEOUT` - optional request timeout in seconds.
+   - `LLM_PROVIDER` - `openai` (default) or `ollama`.
+   - `OPENAI_API_KEY` - your OpenAI key (required if `LLM_PROVIDER=openai` or `STT_PROVIDER=openai`).
+   - `OPENAI_MODEL` - chat model name (`gpt-4o-mini` default).
+   - `LLAMA_API_BASE` / `LLAMA_MODEL` - only used if `LLM_PROVIDER=ollama`.
+   - `LLAMA_TIMEOUT` - optional request timeout in seconds (applies to either provider).
    - `PORT` - Flask port (defaults to 5000).
    - `CORS_ORIGINS` - comma-separated list of origins that may call `/api/*` (use `*` during development, tighten for production/mobile builds).
+   - `STT_PROVIDER` - `openai` (default) or `local` for faster-whisper.
+   - `OPENAI_WHISPER_MODEL` - defaults to `whisper-1` (used when `STT_PROVIDER=openai`).
+   - `STT_MODEL_SIZE` / `STT_MODEL_DIR` - only used when `STT_PROVIDER=local`.
    - `DATABASE_URL` - SQLAlchemy connection string (defaults to `sqlite:///journaljogai.db`).
    - `FLASK_SECRET_KEY` - secret used for session cookies; set to a strong random value in production.
 4. `.gitignore` already excludes `.env`, `.venv/`, and `__pycache__/`.
 
-### Download Required Models (not tracked in Git)
+### Models (only if you run things locally)
 
-GitHub rejects binaries larger than 100 MB, so grab these resources locally before running the app:
+GitHub rejects large binaries, so pull these yourself **only if** you use the local providers:
 
-1. **Conversational LLM (Ollama)**
+1. **Conversational LLM (Ollama; skip if `LLM_PROVIDER=openai`)**
    ```bash
    ollama pull llama3.2
    ```
    Replace `llama3.2` with whatever you configure in `LLAMA_MODEL`.
 
-2. **Whisper STT weights (faster-whisper)**
+2. **Local Whisper STT (skip if `STT_PROVIDER=openai`)**
    ```bash
    python -m faster_whisper.download --model-size small --output-dir .models/whisper
    ```
    - Change `--model-size` to `base`, `medium`, etc., if you need a different balance of accuracy vs. compute.
    - The `.models/` folder is ignored by Git; each developer should run the download once on their own machine (or set `STT_MODEL_DIR` to another path).
-
-Feel free to store the weights elsewhere (e.g., shared drive, S3) and update your environment variables accordingly—the backend only needs the paths.
 
 ## Run
 
@@ -104,7 +109,7 @@ Future features (saved journals, analytics, etc.) can scope data to `current_use
 - `app/config.py` – loads environment variables into a `Settings` dataclass (API URL, model, timeout, CORS, port).
 - `app/extensions.py` – houses shared SQLAlchemy + Flask-Login instances.
 - `app/models.py` – defines the `User` table plus password helpers.
-- `app/services/llama_client.py` – single responsibility client that knows how to talk to the Ollama HTTP API (with `/api/chat` → `/api/generate` fallback).
+- `app/services/llama_client.py` - single responsibility client that talks to OpenAI Chat Completions (default) or the Ollama HTTP API (with `/api/chat` / `/api/generate` fallback).
 - `app/routes/chat.py` – API endpoints for chat/insights/transcription.
 - `app/routes/auth.py` – signup/login/logout routes.
 - `app/__init__.py` – application factory that wires settings, service clients, blueprints, CORS, and database initialization in one place.
@@ -114,11 +119,9 @@ This layout keeps the conversational engine independent from presentation layers
 
 ## Voice Capture (Whisper STT)
 
-The built-in “Voice Entry” button records audio in the browser and posts it to `/api/transcribe`, which runs [Whisper](https://github.com/openai/whisper) locally via [`faster-whisper`](https://github.com/guillaumekln/faster-whisper). To enable the feature:
+The built-in "Voice Entry" button records audio in the browser and posts it to `/api/transcribe`. Choose your provider:
 
-1. Install the extra dependency (already listed in `requirements.txt`): `pip install faster-whisper`.
-2. Ensure you have FFmpeg available on your PATH (most platforms already do; Windows users can grab builds from https://ffmpeg.org/ if needed).
-3. On first run, faster-whisper will download the specified model (see `.env` `STT_MODEL_SIZE`, default `small`) into `STT_MODEL_DIR` (default `.models/whisper`). For faster downloads you can pre-fetch a model with `python -m faster_whisper.download --model-size small --output-dir .models/whisper`.
-4. If you want to disable STT entirely (e.g., on low-resource hosts), set `ENABLE_STT=false` in `.env` and restart the server. The frontend will show a disabled voice button in that case.
+- OpenAI (default): set `STT_PROVIDER=openai` and provide `OPENAI_API_KEY`. Uses the hosted `whisper-1` model—no local downloads required.
+- Local faster-whisper: set `STT_PROVIDER=local`, install FFmpeg, and download a model (see "Models" above). Uses your CPU/GPU instead of the API.
 
-Recommended free model: `small` (≈480 MB) balances accuracy and speed on CPU-only machines. Upgrade to `medium` if you have more CPU/GPU headroom, or drop to `base` for lower memory devices. Update `STT_MODEL_SIZE` accordingly.
+To disable STT entirely (e.g., on low-resource hosts), set `ENABLE_STT=false` in `.env`; the frontend will show a disabled voice button.

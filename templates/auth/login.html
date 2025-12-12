@@ -1,125 +1,238 @@
 {% extends "base.html" %}
-{% block title %}JournalJogAI · Sign In{% endblock %}
+{% block title %}JournalJogAI ú Sign In{% endblock %}
 {% block head_styles %}
-    body {
-        padding: 32px;
-        min-height: 100vh;
-        background: radial-gradient(circle at top, #0d1f17, #152920);
-        color: #f7f4ed;
+    .auth-page {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        display: grid;
+        place-items: center;
+        padding: 72px 20px 96px;
+        isolation: isolate;
     }
 
-    body.light-mode {
-        background: linear-gradient(180deg, #f8fdf9, #ecf8ef);
-        color: #0f2819;
+    .auth-page::before,
+    .auth-page::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(72px);
+        pointer-events: none;
+        opacity: 0.75;
+    }
+
+    .auth-page::before {
+        width: 360px;
+        height: 360px;
+        background: rgba(255, 255, 255, 0.28);
+        top: 12%;
+        left: 10%;
+    }
+
+    .auth-page::after {
+        width: 420px;
+        height: 420px;
+        background: rgba(126, 208, 164, 0.26);
+        bottom: 8%;
+        right: 12%;
     }
 
     .auth-card {
-        max-width: 420px;
-        margin: 80px auto;
-        background: #1b2d24;
-        border-radius: 24px;
-        padding: 40px;
-        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
-        color: #f7f4ed;
+        position: relative;
+        width: min(480px, 96vw);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 28px;
+        padding: 38px 32px 32px;
+        box-shadow:
+            0 26px 72px rgba(0, 0, 0, 0.45),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(18px) saturate(125%);
+        color: #f6fbf9;
+        overflow: hidden;
+    }
+
+    .auth-card::before {
+        content: "";
+        position: absolute;
+        inset: 14px;
+        border-radius: 22px;
+        background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.32), transparent 55%);
+        opacity: 0.75;
+        pointer-events: none;
     }
 
     body.light-mode .auth-card {
-        background: #ffffff;
-        color: #0f2919;
-        box-shadow: 0 18px 40px rgba(15, 33, 27, 0.12);
-        border: 1px solid rgba(15, 33, 27, 0.08);
+        background: rgba(255, 255, 255, 0.9);
+        border-color: rgba(15, 33, 27, 0.14);
+        color: #0f2016;
+        box-shadow: 0 24px 52px rgba(15, 33, 27, 0.14);
+    }
+
+    body.light-mode .auth-card::before {
+        background: radial-gradient(circle at 20% 20%, rgba(39, 169, 96, 0.12), transparent 60%);
+        opacity: 1;
+    }
+
+    .auth-eyebrow {
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.7);
+        margin-bottom: 8px;
+    }
+
+    body.light-mode .auth-eyebrow {
+        color: #2f6e4a;
     }
 
     .auth-card h1 {
-        margin: 0 0 16px;
-        font-size: 1.8rem;
-        color: #eaf4ec;
+        margin: 0 0 8px;
+        font-size: 1.95rem;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+    }
+
+    body.light-mode .auth-card h1 {
+        color: #0f2016;
+    }
+
+    .auth-subtitle {
+        margin: 0 0 22px;
+        color: #dfeae3;
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    body.light-mode .auth-subtitle {
+        color: #335547;
     }
 
     .auth-card form {
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 16px;
+        position: relative;
+        z-index: 1;
     }
 
     .auth-card label {
         font-size: 0.9rem;
-        color: #b4cabf;
+        color: #c8ddd2;
+        display: block;
+        margin-bottom: 6px;
     }
 
     body.light-mode .auth-card label {
-        color: #335547;
+        color: #2d4c3b;
     }
 
     .auth-card input {
         width: 100%;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        padding: 13px 14px;
         font-size: 1rem;
-        background: #102019;
-        color: #f7f4ed;
+        background: rgba(255, 255, 255, 0.16);
+        color: #f7fbf9;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .auth-card input:focus {
+        outline: none;
+        border-color: rgba(126, 208, 164, 0.7);
+        box-shadow: 0 0 0 3px rgba(126, 208, 164, 0.22);
+        background: rgba(255, 255, 255, 0.22);
     }
 
     body.light-mode .auth-card input {
-        background: #f7fbf7;
-        border-color: rgba(15, 33, 27, 0.15);
-        color: #0f2919;
+        background: rgba(255, 255, 255, 0.95);
+        border-color: rgba(15, 33, 27, 0.18);
+        color: #0f2016;
+    }
+
+    body.light-mode .auth-card input:focus {
+        box-shadow: 0 0 0 3px rgba(39, 169, 96, 0.18);
+        border-color: rgba(39, 169, 96, 0.5);
+        background: #ffffff;
     }
 
     .auth-card button {
-        border: none;
-        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 14px;
         padding: 12px;
         font-size: 1rem;
-        font-weight: 600;
-        background: #7ed0a4;
+        font-weight: 700;
+        background: linear-gradient(135deg, #ffffff, #dff7eb);
         color: #0d1f17;
         cursor: pointer;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+    }
+
+    .auth-card button:hover {
+        filter: saturate(112%);
+        box-shadow: 0 16px 44px rgba(0, 0, 0, 0.4);
     }
 
     body.light-mode .auth-card button {
         background: linear-gradient(120deg, #27a960, #63d79d);
+        border-color: rgba(39, 169, 96, 0.4);
         color: #ffffff;
-        box-shadow: 0 10px 24px rgba(39, 169, 96, 0.25);
+        box-shadow: 0 12px 26px rgba(39, 169, 96, 0.28);
     }
 
     .auth-card .alt {
         text-align: center;
-        font-size: 0.9rem;
-        color: #9fb6ac;
+        font-size: 0.95rem;
+        color: #d4e5dc;
+        margin-top: 12px;
     }
 
     body.light-mode .auth-card .alt {
-        color: #4b6656;
+        color: #456552;
     }
 
     .auth-card .alt a {
-        color: #7ed0a4;
+        color: #ffffff;
         text-decoration: none;
+        font-weight: 700;
     }
 
     body.light-mode .auth-card .alt a {
         color: #22804d;
     }
+
+    @media (max-width: 640px) {
+        .auth-card {
+            padding: 32px 24px 28px;
+        }
+
+        .auth-page {
+            padding: 56px 14px 72px;
+        }
+    }
 {% endblock %}
 
 {% block content %}
-    <div class="auth-card">
-        <h1>Sign In</h1>
-        <form method="post">
-            <div>
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" required />
-            </div>
-            <div>
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" required />
-            </div>
-            <button type="submit">Sign In</button>
-        </form>
-        <p class="alt">
-            Need an account? <a href="{{ url_for('auth.signup') }}">Create one</a>
-        </p>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-eyebrow">Welcome back</div>
+            <h1>Sign In</h1>
+            <p class="auth-subtitle">Slip into your journal space with a glassy card that matches the backdrop.</p>
+            <form method="post">
+                <div>
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required />
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required />
+                </div>
+                <button type="submit">Sign In</button>
+            </form>
+            <p class="alt">
+                Need an account? <a href="{{ url_for('auth.signup') }}">Create one</a>
+            </p>
+        </div>
     </div>
 {% endblock %}

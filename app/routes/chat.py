@@ -30,7 +30,7 @@ def chat() -> Any:
         return (
             jsonify(
                 {
-                    "error": "Llama API request failed.",
+                    "error": "AI provider request failed.",
                     "details": details,
                 }
             ),
@@ -49,7 +49,12 @@ def coach() -> Any:
     client = current_app.config["LLAMA_CLIENT"]
 
     try:
-        response_text = client.chat_with_model("openhermes", messages)
+        override_model = (
+            client.openai_model
+            if getattr(client, "provider", "") == "openai"
+            else "openhermes"
+        )
+        response_text = client.chat_with_model(override_model, messages)
         return jsonify({"response": response_text})
     except Exception as exc:
         current_app.logger.exception("Coach request failed.")
